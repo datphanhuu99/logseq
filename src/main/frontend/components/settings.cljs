@@ -661,6 +661,7 @@
   []
   (let [current-url (config/get-custom-sync-server-url)
         [url set-url!] (hooks/use-state (or current-url ""))
+        [token set-token!] (hooks/use-state "")
         reset-url! (fn []
                      (config/set-custom-sync-server-url! nil)
                      (set-url! "")
@@ -678,7 +679,22 @@
          {:value url
           :placeholder config/default-db-sync-http-base
           :style {:width "100%"}
-          :on-change #(set-url! (util/evalue %))}]]]
+          :on-change (fn [e]
+                       ;; setup string from local-auth.mjs: <url>#<token>
+                       (let [v (util/evalue e)
+                             [u tk] (string/split v #"#" 2)]
+                         (if (and (seq tk) (string/starts-with? tk "eyJ"))
+                           (do (set-url! u) (set-token! tk))
+                           (set-url! v))))}]]]
+      [:p.pt-2
+       [:label
+        [:strong "Local token"]
+        [:input.form-input.is-small
+         {:value token
+          :type "password"
+          :placeholder "node local-auth.mjs token (để trống nếu dùng tài khoản Logseq)"
+          :style {:width "100%"}
+          :on-change #(set-token! (util/evalue %))}]]]
       [:p.pt-2.flex.gap-2
        (shui/button
         {:size :sm
@@ -691,6 +707,12 @@
                            (do
                              (config/set-custom-sync-server-url! trimmed)
                              (-> (push-sync-config-to-worker!)
+                                 (p/then (fn [_]
+                                           (let [tk (string/trim token)]
+                                             (when (seq tk)
+                                               (if (user-handler/login-with-local-token! tk)
+                                                 (set-token! "")
+                                                 (notification/show! "Local token không hợp lệ hoặc đã hết hạn" :error))))))
                                  (p/then #(notification/show! (t :settings.sync-server/save-success) :success))
                                  (p/catch #(notification/show! (str "Failed to update worker: " %) :error))))))))}
         (t :ui/save))

@@ -271,6 +271,29 @@
   (auto-fill-refresh-token-from-cognito!)
   (state/pub-event! [:user/fetch-info-and-graphs]))
 
+(def local-auth-issuer
+  "Issuer of JWTs minted by logseq-sync/local-auth.mjs (self-hosted, no Cognito)."
+  "https://logseq-local-auth.invalid")
+
+(defn local-token?
+  "True when the current id-token was minted by the local auth script."
+  []
+  (= local-auth-issuer (some-> (state/get-auth-id-token) parse-jwt-safe :iss)))
+
+(defn login-with-local-token!
+  "Log in with a long-lived JWT from local-auth.mjs. No network request is made:
+  the sync server verifies it with its own JWKS."
+  [token]
+  (let [parsed (parse-jwt-safe token)]
+    (if (and parsed (= local-auth-issuer (:iss parsed)) (not (expired? parsed)))
+      (do
+        ;; refresh-token must be non-blank for `logged-in?`; it is never used
+        ;; because the id-token does not expire for years.
+        (set-tokens! token token "local")
+        (state/pub-event! [:user/fetch-info-and-graphs])
+        true)
+      false)))
+
 (defn- clear-e2ee-password!
   []
   (when @state/*db-worker
@@ -509,8 +532,12 @@
 (extend-type RemoteAPI
   IRemoteAPI
   (<user-info [this]
-    (frontend.handler.user/<wrap-ensure-id&access-token
-     (<! (.<request this "user_info" {})))))
+    (if (local-token?)
+      (go {:UserGroups ["team" "beta-tester"]
+           :Email (email)
+           :Name (username)})
+      (frontend.handler.user/<wrap-ensure-id&access-token
+       (<! (.<request this "user_info" {}))))))
 
 (def remoteapi (->RemoteAPI nil))
 
