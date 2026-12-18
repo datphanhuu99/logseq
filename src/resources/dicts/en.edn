@@ -1893,7 +1893,7 @@
  :ui/label "Label"
  :ui/link "Link"
  :ui/loading "Loading..."
- :ui/login "Login"
+ :ui/login "Connect sync"
  :ui/logout "Logout"
  :ui/off "OFF"
  :ui/on "ON"

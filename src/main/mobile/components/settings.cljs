@@ -3,7 +3,6 @@
   (:require [clojure.string :as string]
             [frontend.components.dnd :as dnd]
             [frontend.components.email :as email-component]
-            [frontend.components.user.login :as login]
             [frontend.config :as config]
             [frontend.context.i18n :refer [t]]
             [frontend.dicts :as dicts]
@@ -34,12 +33,7 @@
        (shui/button
         {:variant :default
          :class "text-1xl flex flex-1 w-full my-8"
-         :on-click #(shui/popup-show!
-                     nil
-                     (fn []
-                       [:div.w-full.h-full
-                        (login/page-impl)])
-                     {:id :login})}
+         :on-click #(state/pub-event! [:go/sync-server-settings])}
         (t :ui/login))
        ;; Logged in: account cell
        [:div.mobile-setting-item

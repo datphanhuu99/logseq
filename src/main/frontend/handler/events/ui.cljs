@@ -36,7 +36,6 @@
             [frontend.handler.repo :as repo-handler]
             [frontend.handler.route :as route-handler]
             [frontend.handler.user :as user-handler]
-            [frontend.mobile.util :as mobile-util]
             [frontend.modules.instrumentation.sentry :as sentry-event]
             [frontend.state :as state]
             [frontend.util :as util]
@@ -416,12 +415,14 @@
   (state/set-state! :mobile/show-action-bar? false))
 
 (defevent! :user/logout [[_]]
-  (login/sign-out!))
+  ;; Logseq Local: không dùng Cognito, xoá token local trực tiếp
+  (if (user-handler/local-token?)
+    (user-handler/logout)
+    (login/sign-out!)))
 
 (defevent! :user/login [[_]]
-  (if (mobile-util/native-platform?)
-    (route-handler/redirect! {:to :user-login})
-    (login/open-login-modal!)))
+  ;; Logseq Local: bỏ đăng nhập tài khoản Logseq, thay bằng kết nối server sync tự host
+  (state/pub-event! [:go/sync-server-settings]))
 
 (defevent! :asset/dialog-edit-external-url [[_ asset-block pdf-current]]
   (shui/dialog-open!

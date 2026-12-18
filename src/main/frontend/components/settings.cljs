@@ -669,9 +669,14 @@
                          (p/then #(notification/show! (t :settings.sync-server/clear-success) :success))
                          (p/catch #(notification/show! (str "Failed to update worker: " %) :error))))]
     [:div.cp__settings-sync-server-cnt
-     [:h1.mb-2.text-2xl.font-bold (t :settings.sync-server/url)]
+     [:h1.mb-2.text-2xl.font-bold "Kết nối sync local"]
      [:div.p-2
-      [:p.text-sm.opacity-70.mb-4 (t :settings.sync-server/url-desc)]
+      [:p.text-sm.opacity-70.mb-2
+       "Dán chuỗi từ " [:code "node local-auth.mjs setup"] " (dạng " [:code "https://…ts.net#eyJ…"] ") vào ô URL rồi bấm Lưu."]
+      [:p.text-sm.mb-4
+       (if (user-handler/local-token?)
+         [:span.text-green-600 (str "● Đã kết nối: " (user-handler/username))]
+         [:span.opacity-70 "○ Chưa có token"])]
       [:p
        [:label
         [:strong "URL"]
