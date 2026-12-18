@@ -215,10 +215,17 @@
                                              (str "Preparing " processed "/" total))}))})]
     temp))
 
+(defn- local-auth-token?
+  "Logseq Local: token do local-auth (server tự host qua Tailscale) phát."
+  []
+  (= "https://logseq-local-auth.invalid"
+     (some-> (sync-util/auth-token) worker-util/parse-jwt :iss)))
+
 (defn- normalize-graph-e2ee?
   [graph-e2ee?]
   (if (nil? graph-e2ee?)
-    true
+    ;; Logseq Local: graph chưa đánh dấu → không mã hoá
+    (not (local-auth-token?))
     (true? graph-e2ee?)))
 
 (defn- graph-id->uuid
