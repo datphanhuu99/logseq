@@ -64,10 +64,11 @@
 
     (= url (state/get-current-repo))
     (p/let [e2ee? (<invoke-db-worker :thread-api/get-key-value url :logseq.kv/graph-rtc-e2ee?)]
-      (if (nil? e2ee?) true (true? e2ee?)))
+      ;; Logseq Local: graph chưa đánh dấu → không mã hoá (server tự host trong tailnet)
+      (if (nil? e2ee?) (not (user-handler/local-token?)) (true? e2ee?)))
 
     :else
-    (p/resolved true)))
+    (p/resolved (not (user-handler/local-token?)))))
 
 (defn- <ensure-current-graph-for-upload!
   [repo]
@@ -643,7 +644,8 @@
   [rtc-group?]
   (let [[creating-db? set-creating-db?] (hooks/use-state false)
         [cloud? set-cloud?] (hooks/use-state false)
-        [graph-e2ee? set-graph-e2ee?] (hooks/use-state true)
+        ;; Logseq Local: mặc định không mã hoá, không phải nhập mật khẩu trên từng máy
+        [graph-e2ee? set-graph-e2ee?] (hooks/use-state (not (user-handler/local-token?)))
         [e2ee-rsa-key-ensured? set-e2ee-rsa-key-ensured?] (hooks/use-state nil)
         input-ref (hooks/create-ref)
         new-db-f (fn new-db-f

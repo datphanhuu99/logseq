@@ -158,7 +158,9 @@
 
 (defn- <ensure-user-rsa-keys-on-server!
   [{:keys [server-rsa-keys-exists?]}]
-  (if (not= false server-rsa-keys-exists?)
+  (if (or (not= false server-rsa-keys-exists?)
+          ;; Logseq Local: không dùng E2EE → không tạo khoá RSA (sẽ hỏi mật khẩu)
+          (user-handler/local-token?))
     (p/resolved nil)
     (if @state/*db-worker
       (-> (p/let [_ (<sync-auth-state-to-db-worker!)]

@@ -485,7 +485,8 @@
 
 (defn ensure-user-rsa-keys-if-possible!
   []
-  (if @state/*db-worker
+  ;; Logseq Local: không dùng E2EE → không tạo khoá RSA (sẽ hỏi mật khẩu)
+  (if (and @state/*db-worker (not (user-handler/local-token?)))
     (-> (p/do!
          (state/pub-event! [:rtc/sync-app-state])
          (state/<invoke-db-worker :thread-api/set-db-sync-config
