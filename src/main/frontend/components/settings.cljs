@@ -660,74 +660,59 @@
 (hsx/defc sync-server-url-settings-container
   []
   (let [current-url (config/get-custom-sync-server-url)
-        [url set-url!] (hooks/use-state (or current-url ""))
-        [token set-token!] (hooks/use-state "")
-        reset-url! (fn []
-                     (config/set-custom-sync-server-url! nil)
-                     (set-url! "")
-                     (-> (push-sync-config-to-worker!)
-                         (p/then #(notification/show! (t :settings.sync-server/clear-success) :success))
-                         (p/catch #(notification/show! (str "Failed to update worker: " %) :error))))]
+        [url set-url!] (hooks/use-state (or current-url user-handler/local-sync-default-url))
+        [busy? set-busy!] (hooks/use-state false)
+        [error set-error!] (hooks/use-state nil)
+        _id-token (rfx/use-sub [:auth/id-token]) ; render lại khi token đổi
+        connected-user (when (user-handler/local-token?) (user-handler/username))
+        connect! (fn []
+                   (let [base (string/replace (string/trim url) #"/+$" "")]
+                     (if-not (config/valid-sync-server-url? base)
+                       (set-error! "Địa chỉ máy chủ phải bắt đầu bằng https://")
+                       (do
+                         (set-busy! true)
+                         (set-error! nil)
+                         (-> (user-handler/<connect-local-sync! base)
+                             (p/then (fn [user]
+                                       (notification/show! (str "Đã kết nối sync: " user) :success)
+                                       (-> (push-sync-config-to-worker!)
+                                           (p/catch #(js/console.warn :push-sync-config-failed %)))))
+                             (p/catch (fn [e] (set-error! (or (ex-message e) (str e)))))
+                             (p/finally #(set-busy! false)))))))]
     [:div.cp__settings-sync-server-cnt
-     [:h1.mb-2.text-2xl.font-bold "Kết nối sync local"]
+     [:h1.mb-2.text-2xl.font-bold "Kết nối sync"]
      [:div.p-2
-      [:p.text-sm.opacity-70.mb-2
-       "Dán chuỗi từ " [:code "node local-auth.mjs setup"] " (dạng " [:code "https://…ts.net#eyJ…"] ") vào ô URL rồi bấm Lưu."]
-      [:p.text-sm.mb-4
-       (if (user-handler/local-token?)
-         [:span.text-green-600 (str "● Đã kết nối: " (user-handler/username))]
-         [:span.opacity-70 "○ Chưa có token"])]
-      [:p
-       [:label
-        [:strong "URL"]
-        [:input.form-input.is-small
-         {:value url
-          :placeholder config/default-db-sync-http-base
-          :style {:width "100%"}
-          :on-change (fn [e]
-                       ;; setup string from local-auth.mjs: <url>#<token>
-                       (let [v (util/evalue e)
-                             [u tk] (string/split v #"#" 2)]
-                         (if (and (seq tk) (string/starts-with? tk "eyJ"))
-                           (do (set-url! u) (set-token! tk))
-                           (set-url! v))))}]]]
-      [:p.pt-2
-       [:label
-        [:strong "Local token"]
-        [:input.form-input.is-small
-         {:value token
-          :type "password"
-          :placeholder "node local-auth.mjs token (để trống nếu dùng tài khoản Logseq)"
-          :style {:width "100%"}
-          :on-change #(set-token! (util/evalue %))}]]]
-      [:p.pt-2.flex.gap-2
+      [:p.text-sm.opacity-70.mb-3
+       "Máy này cần bật Tailscale, cùng tài khoản với máy chủ. Bấm Kết nối, không cần nhập token."]
+      [:p.text-sm.mb-3
+       (if connected-user
+         [:span.text-green-600 (str "● Đã kết nối: " connected-user)]
+         [:span.opacity-70 "○ Chưa kết nối"])]
+      [:label
+       [:strong "Máy chủ"]
+       [:input.form-input.is-small
+        {:value url
+         :placeholder user-handler/local-sync-default-url
+         :style {:width "100%"}
+         :on-change #(set-url! (util/evalue %))}]]
+      (when error
+        [:p.text-sm.text-red-600.pt-2 error])
+      [:p.pt-3.flex.gap-2
        (shui/button
         {:size :sm
-         :on-click (fn []
-                     (let [trimmed (string/trim url)]
-                       (if (string/blank? trimmed)
-                         (reset-url!)
-                         (if-not (config/valid-sync-server-url? trimmed)
-                           (notification/show! (t :settings.sync-server/url-invalid-error) :error)
-                           (do
-                             (config/set-custom-sync-server-url! trimmed)
-                             ;; Đăng nhập token trước, không phụ thuộc db-worker (worker có thể chưa sẵn sàng).
-                             (let [tk (string/trim token)]
-                               (when (seq tk)
-                                 (if (user-handler/login-with-local-token! tk)
-                                   (do (set-token! "")
-                                       (notification/show! (str "Đã đăng nhập local: " (user-handler/username)) :success))
-                                   (notification/show! "Local token không hợp lệ hoặc đã hết hạn" :error))))
-                             (-> (push-sync-config-to-worker!)
-                                 (p/then #(notification/show! (t :settings.sync-server/save-success) :success))
-                                 (p/catch #(notification/show! (str "Failed to update worker: " %) :error))))))))}
-        (t :ui/save))
-       (when (seq url)
+         :disabled busy?
+         :on-click connect!}
+        (cond busy? "Đang kết nối…"
+              connected-user "Kết nối lại"
+              :else "Kết nối"))
+       (when connected-user
          (shui/button
           {:size :sm
            :variant :outline
-           :on-click (fn [] (reset-url!))}
-          (t :settings.sync-server/reset)))]]]))
+           :on-click (fn []
+                       (user-handler/logout)
+                       (set-url! user-handler/local-sync-default-url))}
+          "Ngắt kết nối"))]]]))
 
 (hsx/defc sync-server-url-button
   []

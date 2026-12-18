@@ -181,6 +181,73 @@
    (some->> (parse-jwt (state/get-auth-id-token))
             (state/set-state! :auth/current-login-user))))
 
+(def local-auth-issuer
+  "Issuer of JWTs minted by logseq-sync/local-auth.mjs (self-hosted, no Cognito)."
+  "https://logseq-local-auth.invalid")
+
+(def local-sync-default-url
+  "Máy chủ sync mặc định (laptop chạy logseq-sync, qua Tailscale)."
+  "https://dat-hpprobook430g1.tailaa17df.ts.net")
+
+(defn local-token?
+  "True when the current id-token was minted by the local auth service."
+  []
+  (= local-auth-issuer (some-> (state/get-auth-id-token) parse-jwt-safe :iss)))
+
+(defn- valid-local-token?
+  [token]
+  (when-let [parsed (and (string? token) (parse-jwt-safe token))]
+    (and (= local-auth-issuer (:iss parsed)) (not (expired? parsed)))))
+
+(defn- <request-local-token
+  "GET <base>/local-auth/token. Máy chủ xác thực bằng danh tính Tailscale của thiết bị.
+  Resolve {:token .. :user ..}; reject ex-info với thông báo dễ hiểu."
+  [base-url]
+  (let [base (string/replace base-url #"/+$" "")]
+    (-> (js/fetch (str base "/local-auth/token") #js {:cache "no-store"})
+        (p/catch (fn [e]
+                   (throw (ex-info (str "Không kết nối được tới " base
+                                        ". Máy này đã bật Tailscale và vào cùng tailnet chưa?")
+                                   {:cause e}))))
+        (p/then (fn [^js resp]
+                  (p/let [body (-> (.json resp) (p/catch (constantly #js {})))]
+                    (let [body (js->clj body :keywordize-keys true)]
+                      (cond
+                        (not (.-ok resp))
+                        (throw (ex-info (str "Máy chủ từ chối (HTTP " (.-status resp) ")"
+                                             (when-let [e (:error body)] (str ": " e))
+                                             (when (= 502 (.-status resp)) ". Dịch vụ local-auth trên máy chủ chưa chạy?"))
+                                        {:status (.-status resp)}))
+
+                        (not (valid-local-token? (:token body)))
+                        (throw (ex-info "Máy chủ trả về token không hợp lệ" {}))
+
+                        :else body))))))))
+
+(defn- <refresh-local-token!
+  "Lấy token mới từ máy chủ đang cấu hình. Lỗi (vd. đang offline) thì giữ token cũ."
+  []
+  (if-let [base (config/get-custom-sync-server-url)]
+    (-> (<request-local-token base)
+        (p/then (fn [{:keys [token]}]
+                  (set-tokens! token token "local")
+                  token))
+        (p/catch (fn [e]
+                   (js/console.warn :local-token-refresh-failed (ex-message e))
+                   nil)))
+    (p/resolved nil)))
+
+(defn <connect-local-sync!
+  "Kết nối máy chủ sync tự host: lấy token qua Tailscale, lưu URL, đăng nhập.
+  Resolve tên user."
+  [base-url]
+  (p/let [{:keys [token user]} (<request-local-token base-url)]
+    (config/set-custom-sync-server-url! base-url)
+    ;; refresh-token "local" đánh dấu token local: làm mới bằng <refresh-local-token!, không gọi Cognito
+    (set-tokens! token token "local")
+    (state/pub-event! [:user/fetch-info-and-graphs])
+    user))
+
 (defn- <refresh-tokens
   "return refreshed id-token, access-token"
   [refresh-token]
@@ -193,6 +260,10 @@
   "Refresh id-token and access-token"
   []
   (go
+    (if (= "local" (state/get-auth-refresh-token))
+      (let [ch (async/promise-chan)]
+        (p/finally (<refresh-local-token!) #(async/put! ch true))
+        (<! ch))
     (when-let [refresh-token (state/get-auth-refresh-token)]
       (let [resp (<! (<refresh-tokens refresh-token))]
         (cond
@@ -224,7 +295,7 @@
 
           :else                         ; ok
           (when (and (:id_token (:body resp)) (:access_token (:body resp)))
-            (set-tokens! (:id_token (:body resp)) (:access_token (:body resp)))))))))
+            (set-tokens! (:id_token (:body resp)) (:access_token (:body resp))))))))))
 
 (defn restore-tokens-from-localstorage
   "Refresh id-token&access-token, pull latest repos, returns nil when tokens are not available."
@@ -252,6 +323,9 @@
                  (some-> (state/get-auth-id-token)
                          parse-jwt-safe
                          almost-expired?)))]
+    (when (and restored-from-cache? (= "local" refresh-token) (not should-refresh?))
+      ;; Token local hạn 30 ngày: mỗi lần mở app lấy token mới (nền, lỗi thì giữ token cũ)
+      (<refresh-local-token!))
     (when restored-from-cache?
       ;; Publish login event immediately so sync can start without waiting token refresh request.
       (state/pub-event! [:user/fetch-info-and-graphs]))
@@ -270,29 +344,6 @@
    (:token (:refreshToken session)))
   (auto-fill-refresh-token-from-cognito!)
   (state/pub-event! [:user/fetch-info-and-graphs]))
-
-(def local-auth-issuer
-  "Issuer of JWTs minted by logseq-sync/local-auth.mjs (self-hosted, no Cognito)."
-  "https://logseq-local-auth.invalid")
-
-(defn local-token?
-  "True when the current id-token was minted by the local auth script."
-  []
-  (= local-auth-issuer (some-> (state/get-auth-id-token) parse-jwt-safe :iss)))
-
-(defn login-with-local-token!
-  "Log in with a long-lived JWT from local-auth.mjs. No network request is made:
-  the sync server verifies it with its own JWKS."
-  [token]
-  (let [parsed (parse-jwt-safe token)]
-    (if (and parsed (= local-auth-issuer (:iss parsed)) (not (expired? parsed)))
-      (do
-        ;; refresh-token must be non-blank for `logged-in?`; it is never used
-        ;; because the id-token does not expire for years.
-        (set-tokens! token token "local")
-        (state/pub-event! [:user/fetch-info-and-graphs])
-        true)
-      false)))
 
 (defn- clear-e2ee-password!
   []
