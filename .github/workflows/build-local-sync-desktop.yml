@@ -1,0 +1,92 @@
+# Build AppImage Linux x64 cho bản fork "Logseq Local". Gộp compile + đóng gói vào 1 job.
+name: Build-Local-Sync-Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/local-sync]
+
+env:
+  CLOJURE_VERSION: '1.12.4.1618'
+  NODE_VERSION: '24'
+  JAVA_VERSION: '21'
+  OCAML_VERSION: '5.1.1'
+
+jobs:
+  build-linux-x64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - name: Get pnpm store directory path
+        id: pnpm-store-dir-path
+        run: echo "dir=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store-dir-path.outputs.dir }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: ${{ runner.os }}-clojure-lib-${{ hashFiles('**/deps.edn') }}
+
+      - uses: DeLaGuardo/setup-clojure@13.5
+        with:
+          cli: ${{ env.CLOJURE_VERSION }}
+
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ env.OCAML_VERSION }}
+
+      - name: Fetch OCaml deps
+        working-directory: cli
+        run: opam install . --deps-only --yes
+
+      - name: Fetch CLI pnpm deps
+        run: pnpm --dir cli install --frozen-lockfile --ignore-workspace
+
+      - name: Compile CLJS
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec gulp build
+          pnpm cljs:release-electron
+          pnpm db-worker-node:bundle
+          opam exec -- pnpm cli:release
+          pnpm webpack-app-build
+          pnpm desktop:prepare-runtime-js
+        env:
+          ENABLE_FILE_SYNC_PRODUCTION: 'true'
+          ENABLE_PLUGINS: 'true'
+
+      - name: Set version
+        working-directory: ./static
+        run: |
+          V=$(grep -o 'versionName "[^"]*"' ../android/app/build.gradle | cut -d'"' -f2)
+          sed -i "s/\"version\": \"0.0.1\"/\"version\": \"$V\"/" package.json
+
+      - name: Build AppImage
+        run: pnpm install --frozen-lockfile && pnpm exec electron-builder --config electron-builder.yml --linux AppImage --x64 --publish never
+        working-directory: ./static
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logseq-local-linux-x64
+          path: static/dist/*.AppImage

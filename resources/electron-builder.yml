@@ -1,4 +1,4 @@
-appId: com.logseq.logseq
+appId: com.logseq.local
 electronUpdaterCompatibility: ">=2.16"
 
 directories:
@@ -43,7 +43,7 @@ protocols:
 
 publish:
   - provider: github
-    owner: logseq
+    owner: datphanhuu99
     repo: logseq
 
 extraResources:
@@ -79,7 +79,8 @@ nsis:
   uninstallerIcon: icons/logseq.ico
 
 linux:
-  artifactName: ${productName}-linux-${arch}-${version}.${ext}
+  artifactName: Logseq-Local-linux-${arch}-${version}.${ext}
+  executableName: logseq-local
   icon: icons/logseq.png
   category: Office
   target:
