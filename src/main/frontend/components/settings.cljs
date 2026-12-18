@@ -706,13 +706,14 @@
                            (notification/show! (t :settings.sync-server/url-invalid-error) :error)
                            (do
                              (config/set-custom-sync-server-url! trimmed)
+                             ;; Đăng nhập token trước, không phụ thuộc db-worker (worker có thể chưa sẵn sàng).
+                             (let [tk (string/trim token)]
+                               (when (seq tk)
+                                 (if (user-handler/login-with-local-token! tk)
+                                   (do (set-token! "")
+                                       (notification/show! (str "Đã đăng nhập local: " (user-handler/username)) :success))
+                                   (notification/show! "Local token không hợp lệ hoặc đã hết hạn" :error))))
                              (-> (push-sync-config-to-worker!)
-                                 (p/then (fn [_]
-                                           (let [tk (string/trim token)]
-                                             (when (seq tk)
-                                               (if (user-handler/login-with-local-token! tk)
-                                                 (set-token! "")
-                                                 (notification/show! "Local token không hợp lệ hoặc đã hết hạn" :error))))))
                                  (p/then #(notification/show! (t :settings.sync-server/save-success) :success))
                                  (p/catch #(notification/show! (str "Failed to update worker: " %) :error))))))))}
         (t :ui/save))
