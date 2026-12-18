@@ -1,0 +1,85 @@
+# Build APK cho bản fork "Logseq Local" (sync qua server tự host, đăng nhập bằng token local).
+# Ký bằng keystore cố định để cài đè được: secrets ANDROID_KEYSTORE (base64 PKCS12) + ANDROID_KEYSTORE_PASSWORD.
+name: Build-Local-Sync-Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/local-sync]
+
+env:
+  CLOJURE_VERSION: '1.12.4.1618'
+  NODE_VERSION: '24'
+  JAVA_VERSION: '21'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - name: Get pnpm store directory path
+        id: pnpm-store-dir-path
+        run: echo "dir=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store-dir-path.outputs.dir }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: ${{ runner.os }}-clojure-lib-${{ hashFiles('**/deps.edn') }}
+
+      - uses: DeLaGuardo/setup-clojure@13.5
+        with:
+          cli: ${{ env.CLOJURE_VERSION }}
+
+      - name: Compile CLJS (mobile)
+        run: pnpm install --frozen-lockfile && pnpm release-mobile
+        env:
+          ENABLE_FILE_SYNC_PRODUCTION: 'true'
+
+      - name: Sync public to Android project
+        run: pnpm exec cap sync android
+
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          packages: platform-tools
+
+      - name: Build Android
+        run: ./gradlew assembleRelease
+        working-directory: android
+
+      - name: Sign APK
+        working-directory: android
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE }}" | base64 -d > keystore.p12
+          BT=$(ls -d $ANDROID_SDK_ROOT/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks keystore.p12 --ks-type PKCS12 \
+            --ks-pass "pass:${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+            --in app/build/outputs/apk/release/app-release-unsigned.apk \
+            --out ../Logseq-Local-android.apk
+          rm keystore.p12
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logseq-local-android
+          path: Logseq-Local-android.apk
