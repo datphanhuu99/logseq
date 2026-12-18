@@ -12,6 +12,9 @@ env:
   JAVA_VERSION: '21'
   OCAML_VERSION: '5.1.1'
 
+permissions:
+  contents: write
+
 jobs:
   build-linux-x64:
     runs-on: ubuntu-22.04
@@ -93,3 +96,14 @@ jobs:
         with:
           name: logseq-local-linux-x64
           path: static/dist/*.AppImage
+
+      - name: Publish to rolling release "local-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view local-latest >/dev/null 2>&1 || \
+            gh release create local-latest --prerelease --target "$GITHUB_SHA" \
+              --title "Logseq Local (bản build mới nhất)" --notes "Tự cập nhật mỗi lần push nhánh feature/local-sync." || true
+          gh release upload local-latest static/dist/*.AppImage --clobber
+          gh release edit local-latest --notes "Build từ commit $GITHUB_SHA ($(date -u +%F' '%H:%M) UTC). Tự cập nhật mỗi lần push nhánh feature/local-sync."

@@ -12,6 +12,9 @@ env:
   NODE_VERSION: '24'
   JAVA_VERSION: '21'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -83,3 +86,14 @@ jobs:
         with:
           name: logseq-local-android
           path: Logseq-Local-android.apk
+
+      - name: Publish to rolling release "local-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view local-latest >/dev/null 2>&1 || \
+            gh release create local-latest --prerelease --target "$GITHUB_SHA" \
+              --title "Logseq Local (bản build mới nhất)" --notes "Tự cập nhật mỗi lần push nhánh feature/local-sync." || true
+          gh release upload local-latest Logseq-Local-android.apk --clobber
+          gh release edit local-latest --notes "Build từ commit $GITHUB_SHA ($(date -u +%F' '%H:%M) UTC). Tự cập nhật mỗi lần push nhánh feature/local-sync."
