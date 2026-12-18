@@ -83,7 +83,10 @@ jobs:
           sed -i "s/\"version\": \"0.0.1\"/\"version\": \"$V\"/" package.json
 
       - name: Build AppImage
-        run: pnpm install --frozen-lockfile && pnpm exec electron-builder --config electron-builder.yml --linux AppImage --x64 --publish never
+        # static/ nằm trong workspace gốc → phải ignore-workspace (workflow gốc đóng gói ở job riêng nên không gặp)
+        run: |
+          pnpm install --frozen-lockfile --ignore-workspace
+          ./node_modules/.bin/electron-builder --config electron-builder.yml --linux AppImage --x64 --publish never
         working-directory: ./static
 
       - uses: actions/upload-artifact@v4
