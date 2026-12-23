@@ -30,6 +30,7 @@
 (s/def :copy/export-block-text-other-options map?)
 (s/def ::sync-server-url string?)
 (s/def ::publish-server-url string?)
+(s/def ::ls-appearance-custom map?)
 (s/def ::ls-mobile-tabs (s/coll-of string? :kind vector?))
 ;; Dynamic keys which aren't as easily validated:
 ;; :ls-pdf-last-page-*
@@ -47,6 +48,7 @@
   ;; TODO: Actually use namespaced keys in storage
   (s/keys
    :opt-un [::ls-right-sidebar-state
+            ::ls-appearance-custom
             ::ls-right-sidebar-width
             ::ls-left-sidebar-open?
             ::ls-cmdk-last-search

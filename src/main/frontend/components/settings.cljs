@@ -2,6 +2,7 @@
   (:require [clojure.string :as string]
             [electron.ipc :as ipc]
             [frontend.colors :as colors]
+            [frontend.components.appearance :as appearance]
             [frontend.components.assets :as assets]
             [frontend.components.email :as email-component]
             [frontend.components.shortcut :as shortcut]
@@ -1503,6 +1504,7 @@
                  [:account (t :settings/account) (ui/icon "user-circle")])
                [:general (t :settings/general) (ui/icon "adjustments")]
                [:editor (t :settings/editor) (ui/icon "writing")]
+               [:appearance (t :settings/appearance) (ui/icon "palette")]
                [:keymap (t :settings/keymap) (ui/icon "keyboard")]
                (when (util/electron?)
                  [:ai (t :settings/ai) (ui/icon "wand")])
@@ -1553,6 +1555,9 @@
 
         :editor
         (settings-editor)
+
+        :appearance
+        (appearance/settings-appearance)
 
         :keymap
         (shortcut/shortcut-keymap-x)

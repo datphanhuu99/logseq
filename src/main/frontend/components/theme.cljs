@@ -4,6 +4,7 @@
             [frontend.config :as config]
             [frontend.context.i18n :as i18n :refer [t]]
             [frontend.extensions.pdf.core :as pdf]
+            [frontend.handler.appearance :as appearance]
             [frontend.handler.plugin :as plugin-handler]
             [frontend.handler.plugin-config :as plugin-config-handler]
             [frontend.handler.route :as route-handler]
@@ -81,6 +82,10 @@
 
     (hooks/use-effect!
      #(ipc/ipc :theme-loaded)
+     [])
+
+    (hooks/use-effect!
+     #(do (appearance/apply!) nil)
      [])
 
     (hooks/use-effect!

@@ -1,0 +1,150 @@
+/* Opt-in appearance customization, see frontend.handler.appearance.
+   Every rule is scoped by a data-lsq-* attribute on <html>; without them
+   the stock look is unchanged. */
+
+/* ---- Neutral black / white / gray theme ---- */
+html[data-lsq-theme=mono][data-theme=light],
+html[data-lsq-theme=mono][data-theme=light] body,
+html[data-lsq-theme=mono][data-theme=light] .light-theme {
+  --lsq-bg: #FAFAFA;
+  --lsq-bg-2: #F4F4F4;
+  --lsq-bg-3: #EDEDED;
+  --lsq-bg-4: #E5E5E5;
+  --lsq-border: #E5E5E5;
+  --lsq-fg: #171717;
+  --lsq-fg-2: #525252;
+  --lsq-fg-3: #8F8F8F;
+  --lsq-accent: var(--lsq-accent-light);
+
+  --background: 0 0% 98%;
+  --foreground: 0 0% 9%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 9%;
+  --secondary: 0 0% 94%;
+  --secondary-foreground: 0 0% 9%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 0 0% 45%;
+  --border: 0 0% 90%;
+  --input: 0 0% 88%;
+}
+
+html[data-lsq-theme=mono][data-theme=dark],
+html[data-lsq-theme=mono][data-theme=dark] body,
+html[data-lsq-theme=mono][data-theme=dark] .dark-theme {
+  --lsq-bg: #0A0A0A;
+  --lsq-bg-2: #141414;
+  --lsq-bg-3: #1C1C1C;
+  --lsq-bg-4: #262626;
+  --lsq-border: #262626;
+  --lsq-fg: #EDEDED;
+  --lsq-fg-2: #A1A1A1;
+  --lsq-fg-3: #6E6E6E;
+  --lsq-accent: var(--lsq-accent-dark);
+
+  --background: 0 0% 4%;
+  --foreground: 0 0% 93%;
+  --card: 0 0% 6%;
+  --card-foreground: 0 0% 93%;
+  --popover: 0 0% 6%;
+  --popover-foreground: 0 0% 93%;
+  --secondary: 0 0% 11%;
+  --secondary-foreground: 0 0% 93%;
+  --muted: 0 0% 11%;
+  --muted-foreground: 0 0% 63%;
+  --border: 0 0% 15%;
+  --input: 0 0% 18%;
+}
+
+html[data-lsq-theme=mono],
+html[data-lsq-theme=mono] body,
+html[data-lsq-theme=mono] .light-theme,
+html[data-lsq-theme=mono] .dark-theme {
+  --ls-primary-background-color: var(--lsq-bg) !important;
+  --ls-secondary-background-color: var(--lsq-bg-2) !important;
+  --ls-tertiary-background-color: var(--lsq-bg-3) !important;
+  --ls-quaternary-background-color: var(--lsq-bg-4) !important;
+  --ls-primary-text-color: var(--lsq-fg) !important;
+  --ls-secondary-text-color: var(--lsq-fg-2) !important;
+  --ls-title-text-color: var(--lsq-fg) !important;
+  --ls-border-color: var(--lsq-border) !important;
+  --ls-secondary-border-color: var(--lsq-border) !important;
+  --ls-tertiary-border-color: var(--lsq-border) !important;
+  --ls-block-bullet-color: var(--lsq-fg-3) !important;
+  --ls-link-text-color: hsl(var(--lsq-accent)) !important;
+  --ls-link-text-hover-color: hsl(var(--lsq-accent) / 0.8) !important;
+  --ls-link-ref-text-color: hsl(var(--lsq-accent)) !important;
+  --ls-link-ref-text-hover-color: hsl(var(--lsq-accent) / 0.8) !important;
+  --ls-tag-text-color: var(--lsq-fg-2) !important;
+  --ls-selection-background-color: hsl(var(--lsq-accent) / 0.16) !important;
+  --ls-block-highlight-color: hsl(var(--lsq-accent) / 0.10) !important;
+  --ls-page-checkbox-color: var(--lsq-fg-3) !important;
+
+  --lx-gray-01: var(--lsq-bg) !important;
+  --lx-gray-02: var(--lsq-bg-2) !important;
+  --lx-gray-03: var(--lsq-bg-3) !important;
+  --lx-gray-04: var(--lsq-bg-4) !important;
+  --lx-gray-05: var(--lsq-border) !important;
+  --lx-gray-06: var(--lsq-border) !important;
+  --lx-gray-09: var(--lsq-fg-3) !important;
+  --lx-gray-10: var(--lsq-fg-3) !important;
+  --lx-gray-11: var(--lsq-fg-2) !important;
+  --lx-gray-12: var(--lsq-fg) !important;
+
+  --lx-accent-09: hsl(var(--lsq-accent)) !important;
+  --lx-accent-10: hsl(var(--lsq-accent) / 0.9) !important;
+  --lx-accent-11: hsl(var(--lsq-accent)) !important;
+  --primary: var(--lsq-accent) !important;
+  --ring: var(--lsq-accent) !important;
+  --accent: var(--secondary) !important;
+  --accent-foreground: var(--secondary-foreground) !important;
+}
+
+html[data-lsq-theme=mono][data-theme=light] {
+  --primary-foreground: 0 0% 98% !important;
+}
+
+html[data-lsq-theme=mono][data-theme=dark] {
+  --primary-foreground: 0 0% 4% !important;
+}
+
+/* ---- Content font ---- */
+html[data-lsq-content-font=serif] .ls-block,
+html[data-lsq-content-font=serif] .ls-page-title {
+  font-family: Charter, "Iowan Old Style", "Source Serif Pro", "Noto Serif", Georgia, ui-serif, serif;
+}
+
+/* ---- Page width ---- */
+html[data-lsq-width] #main-content-container .cp__sidebar-main-content {
+  max-width: var(--ls-main-content-max-width);
+}
+
+/* ---- Density ---- */
+html[data-lsq-density=compact] .ls-block {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.45;
+}
+
+html[data-lsq-density=spacious] .ls-block {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  line-height: 1.75;
+}
+
+/* ---- Hide bullets and guide lines until hover ---- */
+html[data-lsq-bullets=hover] .ls-block .bullet-container,
+html[data-lsq-bullets=hover] .ls-block .block-children-left-border {
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+
+html[data-lsq-bullets=hover] .block-main-container:hover .bullet-container,
+html[data-lsq-bullets=hover] .block-main-container:focus-within .bullet-container {
+  opacity: 1;
+}
+
+html[data-lsq-bullets=hover] .blocks-container:hover .block-children-left-border {
+  opacity: .6;
+}
