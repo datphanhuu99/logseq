@@ -20,6 +20,7 @@
             [frontend.handler.events :as events]
             [frontend.handler.events.export]
             [frontend.handler.events.rtc]
+            [frontend.handler.events.template-library]
             [frontend.handler.events.ui]
             [frontend.handler.graph :as graph-handler]
             [frontend.handler.global-config :as global-config-handler]

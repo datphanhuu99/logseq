@@ -362,6 +362,11 @@
           [:editor/search-template]]
          (t-fn :editor.slash/template-desc)
          :icon/template]
+        [(t-fn :editor.slash/template-library)
+         [[:editor/input "" {:last-pattern command-trigger}]
+          [:editor/open-template-library]]
+         (t-fn :editor.slash/template-library-desc)
+         :icon/layoutBoard]
         [(t-fn :editor.slash/embed-html) (->inline "html") "" :icon/htmlEmbed]
         [(t-fn :editor.slash/embed-video-url)
          [[:editor/input "{{video }}" {:last-pattern command-trigger :backward-pos 2}]]
@@ -767,6 +772,9 @@
 
 (defmethod handle-step :editor/add-comment [[_]]
   (state/pub-event! [:editor/add-comment]))
+
+(defmethod handle-step :editor/open-template-library [[_]]
+  (state/pub-event! [:editor/open-template-library]))
 
 (defmethod handle-step :default [[type & _args]]
   (prn "No handler for step: " type))

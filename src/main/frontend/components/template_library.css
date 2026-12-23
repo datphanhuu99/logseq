@@ -1,0 +1,83 @@
+/* Template library picker + A4 print for document pages */
+
+.ls-template-library {
+  width: min(760px, 90vw);
+
+  .ls-template-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 220px;
+    flex-shrink: 0;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: var(--ls-border-radius-low);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--lx-gray-03, var(--ls-tertiary-background-color));
+      }
+
+      &.active {
+        background: var(--lx-gray-04, var(--ls-quaternary-background-color));
+        font-weight: 500;
+      }
+    }
+  }
+
+  .ls-template-preview {
+    margin: 0;
+    padding: 12px;
+    height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 12px;
+    border-radius: var(--ls-border-radius-medium);
+    background: var(--lx-gray-02, var(--ls-secondary-background-color));
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm;
+  }
+
+  html.lsq-printing {
+    #left-sidebar,
+    #right-sidebar,
+    .cp__header,
+    .ls-document-toc,
+    .ls-page-title-actions,
+    .add-button-link-wrap,
+    .page-inner-wrap .references,
+    .ls-page-blocks ~ *,
+    .lazy-visibility ~ * {
+      display: none !important;
+    }
+
+    body,
+    #main-content-container,
+    .cp__sidebar-main-content {
+      background: #fff !important;
+      color: #000 !important;
+      overflow: visible !important;
+      height: auto !important;
+      max-width: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    .cp__page-inner-wrap.is-document-page {
+      max-width: none;
+    }
+
+    .ls-block {
+      break-inside: avoid;
+    }
+  }
+}

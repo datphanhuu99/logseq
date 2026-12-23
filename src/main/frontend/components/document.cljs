@@ -2,10 +2,12 @@
   "Per-page document layout: cover image, outline (TOC) of headings and the
   page-menu actions that toggle the document properties."
   (:require [clojure.string :as string]
+            [frontend.components.template-library :as template-library]
             [frontend.context.i18n :refer [t]]
             [frontend.db.hooks :as db-hooks]
             [frontend.handler.property :as property-handler]
             [frontend.handler.route :as route-handler]
+            [frontend.state :as state]
             [frontend.util :as util]
             [io.factorhouse.hsx.core :as hsx]
             [logseq.shui.hooks :as hooks]
@@ -59,6 +61,11 @@
    (when (document-page? page)
      {:title (t (if (full-width? page) :page.document/normal-width :page.document/full-width))
       :options {:on-click #(toggle-property! page :logseq.property/document-full-width?)}})
+   {:title (t :template-library/save-page)
+    :options {:on-click #(template-library/save-page-as-template! page)}}
+   (when (document-page? page)
+     {:title (t :page.document/print)
+      :options {:on-click #(state/pub-event! [:page/print-document])}})
    (when (document-page? page)
      {:title (t :page.document/set-cover)
       :options {:on-click #(shui/dialog-open! (fn [] (cover-dialog page))

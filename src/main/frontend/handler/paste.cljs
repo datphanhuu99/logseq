@@ -43,8 +43,8 @@
   (p/all (mapv #(<ref-with-id repo date-formatter %) refs)))
 
 (defn- paste-text-parseable
-  [format text]
-  (when-let [editing-block (state/get-edit-block)]
+  [format text & {:keys [target-block]}]
+  (when-let [editing-block (or target-block (state/get-edit-block))]
     (let [repo (state/get-current-repo)
           date-formatter (state/get-date-formatter)]
       (p/let [page-info (db-async/<get-block-page-info repo (or (:db/id editing-block)
@@ -68,8 +68,15 @@
                                                             (let [title' (db-content/replace-tags-with-id-refs title refs)]
                                                               (db-content/title-ref->id-ref title' refs)))))))
                              blocks))]
-        (editor-handler/paste-blocks blocks' {:keep-uuid? true
-                                              :outliner-real-op :paste-text})))))
+        (editor-handler/paste-blocks blocks' (cond-> {:keep-uuid? true
+                                                      :outliner-real-op :paste-text}
+                                               target-block
+                                               (assoc :target-block target-block)))))))
+
+(defn paste-markdown-into-block!
+  "Inserts markdown text as blocks at `target-block` (used by the template library)."
+  [target-block text]
+  (paste-text-parseable :markdown text :target-block target-block))
 
 (defn- paste-segmented-text
   [format text]
