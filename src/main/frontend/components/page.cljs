@@ -6,6 +6,7 @@
             [frontend.components.block.breadcrumb-model :as breadcrumb-model]
             [frontend.components.class :as class-component]
             [frontend.components.db-based.page :as db-page]
+            [frontend.components.document :as document]
             [frontend.components.editor :as editor]
             [frontend.components.graph-actions :as graph-actions]
             [frontend.components.library :as library]
@@ -201,7 +202,8 @@
    (fn []
      (when on-page-blocks-rendered
        (on-page-blocks-rendered))))
-  (let [document-mode? (rfx/use-sub [:document/mode?])
+  (let [document-mode? (or (rfx/use-sub [:document/mode?])
+                           (document/document-page? page))
         config (cond-> (page-render-config page option document-mode?)
                  ;; Only the standalone page route window-renders its outliner;
                  ;; pages embedded in views, journals, sidebar, or previews
@@ -494,6 +496,7 @@
         page-display-title (when (entity/page? page)
                              (route-handler/built-in-page-title (:block/title page)))
         show-tabs? (and (or class-page? (entity/property? page)) (not tag-dialog?))
+        document? (and (entity/page? page) (document/document-page? page))
         [body-ready? on-first-table-paint!] (use-below-fold-ready
                                              (defer-class-page-below-fold? page option))]
     (if page
@@ -511,10 +514,17 @@
 
                   {:key (page-inner-key page)
                    :class (util/classnames [{:is-journals (or journal? fmt-journal?)
+                                             :is-document-page document?
+                                             :is-document-full-width (and document? (document/full-width? page))
                                              :is-today-page (and (not home?) (boolean today?))
                                              :is-node-page (or class-page? property-page?)}])})
 
+           (when (and document? (not sidebar?) (not preview?))
+             (document/toc page))
+
            [:div.relative.grid.gap-4.sm:gap-8.page-inner.mb-16
+            (when (and document? (not sidebar?))
+              (document/cover page))
             (when-not (or block? sidebar?)
               [:<>
                [:div.flex.flex-row.space-between

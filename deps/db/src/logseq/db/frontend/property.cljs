@@ -411,6 +411,21 @@
 
      :logseq.property/icon {:title "Icon"
                             :schema {:type :map}}
+     :logseq.property/document-mode? {:title "Document mode?"
+                                      :schema {:type :checkbox
+                                               :hide? true
+                                               :view-context :page
+                                               :public? true}}
+     :logseq.property/document-full-width? {:title "Document full width?"
+                                            :schema {:type :checkbox
+                                                     :hide? true
+                                                     :view-context :page
+                                                     :public? true}}
+     :logseq.property/cover {:title "Cover image"
+                             :schema {:type :string
+                                      :hide? true
+                                      :view-context :page
+                                      :public? true}}
      :logseq.property/publishing-public? {:title "Publishing Public?"
                                           :schema
                                           {:type :checkbox

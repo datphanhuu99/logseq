@@ -1,5 +1,6 @@
 (ns frontend.components.page-menu
   (:require [frontend.commands :as commands]
+            [frontend.components.document :as document]
             [frontend.components.export :as export]
             [frontend.config :as config]
             [frontend.context.i18n :refer [t]]
@@ -144,6 +145,9 @@
               {:title   (t :publish/dialog-title)
                :options {:on-click #(shui/dialog-open! (fn [] (publish-page-dialog page'))
                                                        {:class "w-auto max-w-md"})}})
+
+            (when-not config/publishing?
+              (document/page-menu-items page'))
 
             (when (util/electron?)
               {:title   (t (if public? :page/make-private :page/make-public))

@@ -439,3 +439,20 @@
     (is (every? #(= :raw-number (:logseq.property/type (d/entity @conn %)))
                 [:logseq.property.view/gallery-card-width
                  :logseq.property.view/gallery-card-height]))))
+
+(deftest migrate-65-35-adds-document-page-properties
+  (let [conn (d/create-conn db-schema/schema)]
+    (d/transact! conn [{:db/ident :logseq.kv/schema-version
+                        :kv/value {:major 65 :minor 34}}])
+
+    (let [result (db-migrate/migrate conn :target-version {:major 65 :minor 35})]
+      (is (= {:major 65 :minor 35}
+             (:kv/value (d/entity @conn :logseq.kv/schema-version))))
+      (is (= :checkbox (:logseq.property/type (d/entity @conn :logseq.property/document-mode?))))
+      (is (= :checkbox (:logseq.property/type (d/entity @conn :logseq.property/document-full-width?))))
+      (is (= :string (:logseq.property/type (d/entity @conn :logseq.property/cover))))
+      (is (some #(= {:properties [:logseq.property/document-mode?
+                                  :logseq.property/document-full-width?
+                                  :logseq.property/cover]}
+                    (:migrate-updates %))
+                (:upgrade-result-coll result))))))
