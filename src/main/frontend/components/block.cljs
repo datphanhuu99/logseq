@@ -22,6 +22,7 @@
             [frontend.components.block.status-history :as block-status-history]
             [frontend.components.block.sync-conflict :as block-sync-conflict]
             [frontend.components.block.video :as block-video]
+            [frontend.components.callout :as callout]
             [frontend.components.icon :as icon-component]
             [frontend.components.lazy-editor :as lazy-editor]
             [frontend.components.macro :as macro]
@@ -4885,9 +4886,36 @@
       [:pre.pre-wrap-white-space
        (join-lines l)]
       ["Quote" l]
-      (if (:deprecated-org-quote? config)
+      (cond
+        (:deprecated-org-quote? config)
         [:div.warning (t :block/deprecated-quote)]
-        [:blockquote.ls-blockquote (markup-elements-cp config l)])
+
+        :else
+        (if-let [{:keys [type fold title body]} (callout/parse l)]
+          (let [kind (callout/kind type)
+                title-cp (fn [tag]
+                           [tag {:class "ls-callout-title"}
+                            (ui/icon (get callout/kind->icon kind) {:size 16})
+                            [:span (if (seq title) (map-inline config title) (callout/default-title type))]])
+                body-cp (when (seq body)
+                          [:div.ls-callout-body (markup-elements-cp config body)])]
+            (cond
+              (= kind "columns")
+              [:div.ls-callout-columns
+               (for [[idx el] (map-indexed vector body)]
+                 [:div.ls-callout-column {:key idx} (markup-elements-cp config [el])])]
+
+              fold
+              [:details.ls-callout {:class (str "ls-callout-" kind) :data-callout type
+                                    :open (= fold "+")}
+               (title-cp :summary)
+               body-cp]
+
+              :else
+              [:div.ls-callout {:class (str "ls-callout-" kind) :data-callout type}
+               (title-cp :div)
+               body-cp]))
+          [:blockquote.ls-blockquote (markup-elements-cp config l)]))
       ["Raw_Html" content]
       (when (not html-export?)
         [:div.raw_html.inline-block

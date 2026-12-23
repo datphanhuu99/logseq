@@ -376,7 +376,22 @@
                   (for [{:keys [title-key value]} options]
                     [:option {:key title-key
                               :value value}
-                     (t title-key)])]]
+                     (t title-key)])]
+                 (when (= :text tp)
+                   (shui/button
+                    {:size :sm
+                     :variant :outline
+                     :class "ml-4"
+                     :title (t :export/clean-markdown-desc)
+                     :on-click (fn []
+                                 (state/set-export-block-text-indent-style! "no-indent")
+                                 (state/update-export-block-text-remove-options! #js {:target #js {:checked true}} :property)
+                                 (state/update-export-block-text-other-options! :newline-after-block true)
+                                 (reset! *text-indent-style "no-indent")
+                                 (reset! *text-remove-options (state/get-export-block-text-remove-options))
+                                 (reset! *text-other-options (state/get-export-block-text-other-options))
+                                 (reset-export-content! *content top-level-uuids))}
+                    (t :export/clean-markdown)))]
            [:div.flex.items-center
             (ui/checkbox {:class "mr-2"
                           :style {:visibility (if (#{:text :html :opml} tp) "visible" "hidden")}

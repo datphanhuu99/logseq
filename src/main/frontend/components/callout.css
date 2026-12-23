@@ -1,0 +1,47 @@
+/* GitHub / Obsidian style callouts, see frontend.components.callout */
+
+.ls-callout {
+  --lsq-callout: var(--rx-blue-09, #3b82f6);
+  margin: 0.5em 0;
+  padding: 10px 14px;
+  border-radius: var(--ls-border-radius-medium, 8px);
+  border-left: 3px solid var(--lsq-callout);
+  background: color-mix(in srgb, var(--lsq-callout) 8%, transparent);
+
+  .ls-callout-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--lsq-callout);
+  }
+
+  .ls-callout-body {
+    margin-top: 4px;
+  }
+}
+
+.ls-callout-info { --lsq-callout: var(--rx-cyan-09, #06b6d4); }
+.ls-callout-tip, .ls-callout-success { --lsq-callout: var(--rx-green-09, #22c55e); }
+.ls-callout-question, .ls-callout-todo { --lsq-callout: var(--rx-violet-09, #8b5cf6); }
+.ls-callout-warning { --lsq-callout: var(--rx-orange-09, #f97316); }
+.ls-callout-danger, .ls-callout-bug { --lsq-callout: var(--rx-red-09, #ef4444); }
+.ls-callout-example, .ls-callout-abstract { --lsq-callout: var(--rx-teal-09, #14b8a6); }
+.ls-callout-quote { --lsq-callout: var(--rx-gray-09, #8f8f8f); }
+
+details.ls-callout > summary.ls-callout-title {
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.ls-callout-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 0.5em 0;
+}

@@ -256,6 +256,22 @@
          (quote-block-steps)
          (t-fn :editor.slash/quote-desc)
          :icon/quote]
+        [(t-fn :editor.slash/callout)
+         [[:editor/input "> [!note] " {:last-pattern command-trigger}]]
+         (t-fn :editor.slash/callout-desc)
+         :icon/infoSquare]
+        [(t-fn :editor.slash/toggle)
+         [[:editor/input "> [!note]- \n> " {:last-pattern command-trigger :backward-pos 3}]]
+         (t-fn :editor.slash/toggle-desc)
+         :icon/caretRight]
+        [(t-fn :editor.slash/divider)
+         [[:editor/input "---" {:last-pattern command-trigger}]]
+         (t-fn :editor.slash/divider-desc)
+         :icon/separator]
+        [(t-fn :editor.slash/columns)
+         [[:editor/input "> [!columns]\n> \n>\n> " {:last-pattern command-trigger :backward-pos 5}]]
+         (t-fn :editor.slash/columns-desc)
+         :icon/columns]
         [(t-fn :editor.slash/math-block)
          (math-block-steps)
          (t-fn :editor.slash/math-block-desc)
