@@ -9,6 +9,7 @@
             [frontend.components.journal :as journal]
             [frontend.components.page :as page]
             [frontend.components.plugins :as plugins]
+            [frontend.components.productivity :as productivity]
             [frontend.components.repo :as repo]
             [frontend.components.settings :as settings]
             [frontend.components.user.login :as login]
@@ -56,6 +57,10 @@
    ["/page/:name/block/:block-route-name"
     {:name :page-block
      :view page-route}]
+
+   ["/productivity"
+    {:name :productivity
+     :view productivity/productivity}]
 
    ["/all-pages"
     {:name :all-pages

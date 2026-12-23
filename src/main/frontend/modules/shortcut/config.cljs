@@ -398,6 +398,9 @@
    :go/graph-view                           {:binding "g g"
                                              :fn      route-handler/redirect-to-graph-view!}
 
+   :go/productivity                         {:binding "g o"
+                                             :fn      route-handler/redirect-to-productivity!}
+
    :go/all-graphs                           {:binding "g shift+g"
                                              :fn      route-handler/redirect-to-all-graphs}
 
@@ -710,6 +713,7 @@
           :go/all-pages
           :go/flashcards
           :go/graph-view
+          :go/productivity
           :go/all-graphs
           :go/keyboard-shortcuts
           :go/tomorrow
@@ -809,6 +813,7 @@
      :go/journals
      :go/all-pages
      :go/graph-view
+     :go/productivity
      :go/all-graphs
      :go/flashcards
      :go/tomorrow

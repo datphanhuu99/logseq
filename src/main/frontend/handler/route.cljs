@@ -63,6 +63,10 @@
   []
   (redirect! {:to :graph}))
 
+(defn redirect-to-productivity!
+  []
+  (redirect! {:to :productivity}))
+
 (defn redirect-to-all-graphs
   []
   (redirect! {:to :graphs}))

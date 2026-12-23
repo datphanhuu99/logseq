@@ -183,6 +183,7 @@
     :flashcards :nav/flashcards
     :all-pages :nav.all-pages/label
     :graph-view :nav/graph-view
+    :productivity :productivity/title
     :tag/tasks :nav/tasks
     :tag/assets :nav/assets))
 
@@ -240,7 +241,7 @@
 
 (hsx/defc ^:large-vars/cleanup-todo sidebar-navigations-loaded
   [{:keys [default-home route-match route-name srs-open?]}]
-  (let [navs [:flashcards :all-pages :graph-view :tag/tasks :tag/assets]
+  (let [navs [:flashcards :all-pages :graph-view :productivity :tag/tasks :tag/assets]
         _preferred-language (rfx/use-sub [:preferred-language])
         repo (state/get-current-repo)
         db-worker-ready? (hooks/use-atom-value state/db-worker-ready?)
@@ -332,6 +333,15 @@
             :active (and (not srs-open?) (= route-name :graph))
             :icon "hierarchy"
             :shortcut :go/graph-view})
+
+          (= nav :productivity)
+          (sidebar-item
+           {:class "productivity-nav"
+            :title (t :productivity/title)
+            :href (rfe/href :productivity)
+            :active (and (not srs-open?) (= route-name :productivity))
+            :icon "layout-kanban"
+            :shortcut :go/productivity})
 
           (= nav :all-pages)
           (sidebar-item
