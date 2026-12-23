@@ -145,6 +145,8 @@ format_functions = [
 #   2. Have a clear, Logseq-specific reason for appearing in ui context
 #   3. Are truly non-translatable (brand names, internal IDs, technical constants)
 allow_strings = [
+  "Inter",
+  "Geist",
   # Brand name — displayed literally in UI, intentionally not translated.
   "Logseq",
   "Logseq Sync",

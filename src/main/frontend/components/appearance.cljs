@@ -24,6 +24,14 @@
         (for [[v text] options]
           [:option {:key (pr-str v) :value (pr-str v)} text])]))
 
+(def ^:private accent-label-keys
+  {:graphite {:title-key :settings.appearance/accent-graphite}
+   :blue {:title-key :settings.appearance/accent-blue}
+   :green {:title-key :settings.appearance/accent-green}
+   :orange {:title-key :settings.appearance/accent-orange}
+   :red {:title-key :settings.appearance/accent-red}
+   :violet {:title-key :settings.appearance/accent-violet}})
+
 (defn- accent-row
   [prefs]
   (row (t :settings.appearance/accent)
@@ -40,7 +48,7 @@
                      :outline (if active? "2px solid var(--lsq-fg, currentColor)" "none")}
              :on-click #(appearance/set-pref! :accent k)}
             "")
-           (t (keyword "settings.appearance" (str "accent-" (name k)))))])]))
+           (t (get-in accent-label-keys [k :title-key])))])]))
 
 (hsx/defc settings-appearance
   []

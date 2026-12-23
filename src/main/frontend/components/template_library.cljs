@@ -40,6 +40,15 @@
    {:vi "- # Ghi chú đọc sách\n- **Sách:** \n- **Tác giả:** \n- ## Tóm tắt\n\t- \n- ## Ý chính\n\t- \n- ## Trích dẫn\n\t- > \n- ## Áp dụng\n\t- "
     :en "- # Reading notes\n- **Book:** \n- **Author:** \n- ## Summary\n\t- \n- ## Key ideas\n\t- \n- ## Quotes\n\t- > \n- ## How to apply\n\t- "}})
 
+(def ^:private title-keys
+  {:weekly-report {:title-key :template-library/weekly-report}
+   :monthly-report {:title-key :template-library/monthly-report}
+   :meeting-notes {:title-key :template-library/meeting-notes}
+   :project-proposal {:title-key :template-library/project-proposal}
+   :journal {:title-key :template-library/journal}
+   :cv {:title-key :template-library/cv}
+   :reading-notes {:title-key :template-library/reading-notes}})
+
 (defn- locale-key
   []
   (if (string/starts-with? (str (:preferred-language (rfx/snapshot))) "vi") :vi :en))
@@ -75,7 +84,7 @@
         items (concat
                (for [[k bodies] built-in-templates]
                  {:id (str "built-in-" (name k))
-                  :title (t (keyword "template-library" (name k)))
+                  :title (t (get-in title-keys [k :title-key]))
                   :md (get bodies lang)})
                (for [{:keys [name md]} user-templates]
                  {:id (str "user-" name) :title name :md md :user? true}))
