@@ -1,56 +1,42 @@
-# Repository Guidelines
+# Logseq (fork)
 
-## Build, Test, and Development Commands
-- `bb dev:lint-and-test` runs linters and unit tests.
-- `bb dev:test -v <namespace/testcase-name>` runs a single unit test (example: `bb dev:test -v logseq.some-test/foo`).
-- App E2E tests live in `clj-e2e/`; run from that directory with `bb test` (or `bb -f clj-e2e/bb.edn test` from repo root).
-- CLI E2E tests live in `cli-e2e/`; run with `bb -f cli-e2e/bb.edn test --skip-build` (or `bb -f cli-e2e/bb.edn build` first when needed).
-- If a request says only “e2e”, clarify whether it targets `clj-e2e/` or `cli-e2e/` before planning changes.
+## Mục đích
+Logseq desktop/web/mobile (ClojureScript). Fork `datphanhuu99/logseq`: giữ chuẩn upstream.
 
-## Error handling and compatibility
-- When modifying code, first consider removing compatibility layers rather than extending them.
-- Prefer fail-fast over fallback.
-- Do not add backward compatibility unless explicitly requested.
-- Do not introduce default values to mask invalid state.
-- Do not silently recover from programmer errors.
-- Keep one clear code path whenever possible.
-- Internal code may assume well-formed inputs from controlled callers.
+## Stack
+ClojureScript (shadow-cljs), Electron, Babashka (`bb`), pnpm, Tailwind, Capacitor (mobile).
 
-## Coding Style & Naming Conventions
-- ClojureScript keywords are defined via `logseq.common.defkeywords/defkeyword`; use existing keywords and add new ones in the shared definitions.
-- Follow existing namespace and file layout; keep related workers and RTC code in their dedicated directories.
-- Prefer concise, imperative commit subjects aligned with existing history (examples: `fix: download`, `enhance(rtc): ...`).
-- Clojure map keyword name should prefer `-` instead of `_`, e.g. `:user-id` instead of `:user_id`.
-- For i18n work, use `.i18n-lint.toml` as the source of truth for lint scope and exceptions. Inside that scope, shipped UI text must use helpers from `frontend.context.i18n`; console text is exempt. Keep out-of-scope developer-only `(Dev)` labels inline in code/config, not in translation dictionaries.
-- Reuse `src/resources/dicts/en.edn` keys only on exact semantic owner + textual role match. Follow `docs/i18n-key-naming.md` for new or renamed keys. Add English source text in `en.edn`; add non-English entries only when providing real translations; keep complete sentences whole; use placeholders for plain dynamic text; run `bb lang:validate-translations`, `bb lang:lint-hardcoded`, and `bb lang:format-dicts` as needed.
+## Build/test
+- `bb dev:lint-and-test` lint + unit test; một test: `bb dev:test -v <ns/test>`
+- E2E app: `cd clj-e2e && bb test`; E2E CLI: `bb -f cli-e2e/bb.edn test --skip-build`. Nếu chỉ nói "e2e" phải hỏi rõ loại.
+- CLJS test: không biên dịch lại nếu source chưa đổi.
 
-## Testing Guidelines
-- Unit tests live in `src/test/` and should be runnable via `bb dev:lint-and-test`.
-- Name tests after their namespaces; use `-v` to target a specific test case.
-- For CLJS tests, avoid recompiling when source files have not changed since the last successful `cljs:test`; run against the existing compiled test artifact instead.
-- Run lint/tests before submitting PRs; keep changes green.
+## Chạy để test UI/UX
+- Web/dev: `pnpm install && pnpm watch` rồi mở `http://localhost:3001`
+- Electron: `pnpm electron-watch`, rồi `pnpm dev-electron-app`
+- Chụp màn hình: Playwright chromium headless trên URL web (xem `clj-e2e/`).
 
-## *IMPORTANT*: Always respect directory-specific AGENTS.md based on file path
-- when editing code in a specific directory, you must recursively read `AGENTS.md` files up the directory tree, and `AGENTS.md` in subdirectories takes precedence over the root-level one
+## Bản đồ
+- `src/main/`: code chính (frontend, logseq.*); `src/electron/`: Electron; `src/resources/dicts/en.edn`: i18n
+- `src/test/`, `clj-e2e/`, `cli-e2e/`: test
+- `deps/`: thư viện con (db, graph-parser, db-sync...; migration D1 ở `deps/db-sync/worker/migrations/`)
+- `cli/`, `sidecar/`: CLI và sidecar; `libs/`: plugin SDK
+- `docs/agent-guide/`: hướng dẫn kiến trúc; `.agents/skills/`: skill của repo; `prompts/review.md`
 
-## Commit & Pull Request Guidelines
-- Commit subjects are short and imperative; optional scope prefixes appear (e.g., `fix:` or `enhance(rtc):`).
-- PRs should describe the behavior change, link relevant issues, and note any test coverage added or skipped.
-- Never include the word "Codex" or any agent name in commit subjects, commit bodies, trailers, branch names, PR titles, or PR descriptions.
-- PR titles must describe the code change only.
-- Before creating or updating commits or PRs, verify that the generated metadata does not contain "Codex" or any agent name in any casing.
+## Bỏ qua khi đọc
+`dist/`, `node_modules/`, `.clj-kondo/`, `.carve/`, `.batty/`, `static/`, `public/`; không đụng `logseq-merge`, `logseq-prod`, `logseq-ui`.
 
-## Agent-Specific Notes
-- Use repo-local skills discovered under `.agents/skills/`; load the matching `SKILL.md` before editing files or proposing changes.
-- **i18n (mandatory)**: Always load `.agents/skills/logseq-i18n/SKILL.md` before any change that adds, edits, or removes user-facing UI text, regardless of whether other skills also apply.
-- Review notes live in `prompts/review.md`; check them when preparing changes.
-- Runtime, sync, CLI, rendering, search, and Graph View engineering guidance is consolidated in `docs/agent-guide/implemented/architecture/2026-08-24-logseq-runtime-and-engineering-guide.md`; current source and tests remain authoritative.
-- For db-sync D1 schema changes, add or update a Cloudflare worker SQL migration under `deps/db-sync/worker/migrations/`; do not rely on ad hoc runtime-only schema migration code.
-- New properties should be added to `logseq.db.frontend.property/built-in-properties`.
-- Avoid creating new class or property unless you have to.
-- Avoid shadow var, e.g. `bytes` should be named as `payload`.
-- Avoid using `js/Buffer` in browser related code.
-- Git commits should include a concise summary.
-- When deleting properties in db migration, those properties should be added to `logseq.db-sync.tx-sanitize/migration-deleted-attrs`
-- Use spec-dev-tool to manage agent decision documents; run `spec-dev-tool --help` and follow its AGENT WORKFLOW.
-- When asked to find simplifications, run `spec-dev-tool guide find-simplifications` from inside this Git worktree and follow the emitted workflow.
+## Quy tắc code
+- Fail-fast, không thêm lớp tương thích/giá trị mặc định che lỗi; một đường code.
+- Keyword map dùng `-`, định nghĩa qua `logseq.common.defkeywords/defkeyword`; thuộc tính mới vào `built-in-properties`; tránh tạo class/property mới.
+- Tránh shadow var, tránh `js/Buffer` trong code trình duyệt.
+- Xoá property trong migration: thêm vào `logseq.db-sync.tx-sanitize/migration-deleted-attrs`.
+- i18n: bắt buộc đọc `.agents/skills/logseq-i18n/SKILL.md` khi đổi text UI; chạy `bb lang:validate-translations`, `bb lang:lint-hardcoded`.
+- Khi sửa file, đọc `AGENTS.md` trong thư mục con (ưu tiên hơn gốc).
+- Spec: `spec-dev-tool --help`.
+
+## Commit/PR
+Ngắn, dạng mệnh lệnh (`fix: ...`, `enhance(rtc): ...`); không ghi tên agent ("Codex"...) trong commit/PR/nhánh.
+
+## Lệch chuẩn
+Theo upstream, không theo chuẩn commit tiếng Việt của managerProject.
