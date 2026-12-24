@@ -33,6 +33,14 @@
   (testing "empty quoted line leaves the callout"
     (is (= {:value "> [!note]\n> body" :pos 16}
            (callout/enter-action "> [!note]\n> body\n> " 19))))
+  (testing "jump to an existing empty body line instead of adding one"
+    (is (= {:move-to 19} (callout/enter-action "> [!note]- Title\n> " 16))))
+  (testing "columns: empty line starts a new column"
+    (is (= {:insert "\n> "} (callout/enter-action "> [!columns]\n> a\n> " 19))))
   (testing "not a callout or cursor mid-line"
     (is (nil? (callout/enter-action "> plain quote" 13)))
     (is (nil? (callout/enter-action "> [!note] Title" 5)))))
+
+(deftest stray-quote-marker
+  (is (true? (callout/stray-quote-marker? ["Paragraph" [["Plain" ">"]]])))
+  (is (false? (callout/stray-quote-marker? ["Paragraph" [["Plain" "> a"]]]))))

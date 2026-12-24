@@ -32,6 +32,7 @@
 (s/def ::publish-server-url string?)
 (s/def ::ls-appearance-custom map?)
 (s/def ::ls-user-templates (s/coll-of map?))
+(s/def ::ls-whats-new-seen boolean?)
 (s/def ::ls-mobile-tabs (s/coll-of string? :kind vector?))
 ;; Dynamic keys which aren't as easily validated:
 ;; :ls-pdf-last-page-*
@@ -51,6 +52,7 @@
    :opt-un [::ls-right-sidebar-state
             ::ls-appearance-custom
             ::ls-user-templates
+            ::ls-whats-new-seen
             ::ls-right-sidebar-width
             ::ls-left-sidebar-open?
             ::ls-cmdk-last-search

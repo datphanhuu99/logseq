@@ -365,7 +365,7 @@ ignore_key_namespaces = [
 
 # Map attribute keys whose keyword values are translation key references.
 # Combined with ui_attributes during check-keys analysis.
-translation_key_attributes = ["i18n-key", "prompt-key", "title-key"]
+translation_key_attributes = ["i18n-key", "prompt-key", "title-key", "desc-key", "action-key"]
 
 # Built-in db-ident definition sources.
 # Each entry scopes keyword extraction to a specific named def/defonce form,

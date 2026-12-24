@@ -5,6 +5,7 @@
             [frontend.components.template-library :as template-library]
             [frontend.context.i18n :refer [t]]
             [frontend.db.hooks :as db-hooks]
+            [frontend.handler.notification :as notification]
             [frontend.handler.property :as property-handler]
             [frontend.handler.route :as route-handler]
             [frontend.state :as state]
@@ -53,23 +54,56 @@
                      (t :page.document/cover-remove)))
       (shui/button {:size :sm :on-click #(save! value)} (t :ui/save))]]))
 
-(defn page-menu-items
-  "Items appended to the page menu."
+(defn toggle-document-mode!
   [page]
-  [{:title (t (if (document-page? page) :page.document/disable :page.document/enable))
-    :options {:on-click #(toggle-property! page :logseq.property/document-mode?)}}
-   (when (document-page? page)
-     {:title (t (if (full-width? page) :page.document/normal-width :page.document/full-width))
-      :options {:on-click #(toggle-property! page :logseq.property/document-full-width?)}})
-   {:title (t :template-library/save-page)
-    :options {:on-click #(template-library/save-page-as-template! page)}}
-   (when (document-page? page)
-     {:title (t :page.document/print)
-      :options {:on-click #(state/pub-event! [:page/print-document])}})
-   (when (document-page? page)
-     {:title (t :page.document/set-cover)
-      :options {:on-click #(shui/dialog-open! (fn [] (cover-dialog page))
-                                              {:class "w-auto max-w-md"})}})])
+  (let [doc? (document-page? page)]
+    (toggle-property! page :logseq.property/document-mode?)
+    (notification/show! (t (if doc? :page.document/switched-outline :page.document/switched-document))
+                        :success)))
+
+(defn open-cover-dialog!
+  [page]
+  (shui/dialog-open! (fn [] (cover-dialog page)) {:class "w-auto max-w-md"}))
+
+(defn- menu-item
+  [icon title f]
+  {:title title
+   :icon (shui/tabler-icon icon {:size 15 :class "opacity-70 mr-1"})
+   :options {:on-click f}})
+
+(defn page-menu-items
+  "Layout section appended to the page menu."
+  [page]
+  (let [doc? (document-page? page)]
+    [{:hr true}
+     (menu-item (if doc? "list-tree" "file-text")
+                (t (if doc? :page.document/disable :page.document/enable))
+                #(toggle-document-mode! page))
+     (when doc?
+       (menu-item "arrows-horizontal"
+                  (t (if (full-width? page) :page.document/normal-width :page.document/full-width))
+                  #(toggle-property! page :logseq.property/document-full-width?)))
+     (menu-item "photo" (t :page.document/set-cover) #(open-cover-dialog! page))
+     (when doc?
+       (menu-item "printer" (t :page.document/print) #(state/pub-event! [:page/print-document])))
+     (menu-item "template" (t :template-library/save-page) #(template-library/save-page-as-template! page))
+     {:hr true}]))
+
+(hsx/defc layout-switch
+  "Always-visible Outline / Document segmented switch next to the page title."
+  [page]
+  (let [doc? (document-page? page)]
+    [:div.ls-layout-switch
+     [:button {:class (when-not doc? "is-active")
+               :title (t :page.document/outline-label)
+               :on-click #(when doc? (toggle-document-mode! page))}
+      (shui/tabler-icon "list-tree" {:size 14})
+      [:span (t :page.document/outline-label)]]
+     [:button {:class (when doc? "is-active")
+               :title (t :page.document/document-label)
+               :on-click #(when-not doc? (toggle-document-mode! page))}
+      (shui/tabler-icon "file-text" {:size 14})
+      [:span (t :page.document/document-label)]]]))
 
 (hsx/defc cover
   [page]

@@ -100,11 +100,30 @@
              (re-find #"^\s*>\s*\[![A-Za-z]" value)
              (or (= pos (count value)) (= \newline (nth value pos nil))))
     (let [line-start (inc (.lastIndexOf value "\n" (dec pos)))
-          line (subs value line-start pos)]
+          line (subs value line-start pos)
+          next-end (let [i (.indexOf value "\n" (inc pos))] (if (neg? i) (count value) i))
+          next-line (when (< pos (count value)) (subs value (inc pos) next-end))
+          columns? (re-find #"^\s*>\s*\[!columns\]" value)]
       (cond
+        (and next-line (re-matches #"\s*>\s*" next-line) (not (re-matches #"\s*>\s*" line)))
+        {:move-to next-end}
+
+        (and columns? (pos? line-start) (re-matches #"\s*>\s*" line))
+        {:insert "\n> "}
+
         (and (pos? line-start) (re-matches #"\s*>\s*" line))
         {:value (str (subs value 0 (dec line-start)) (subs value pos))
          :pos (dec line-start)}
 
         (string/starts-with? (string/triml line) ">")
         {:insert "\n> "}))))
+
+(defn stray-quote-marker?
+  "A lone `>` paragraph, left behind by an empty trailing callout line."
+  [el]
+  (and (vector? el)
+       (= "Paragraph" (first el))
+       (let [inlines (remove break-line? (second el))]
+         (and (= 1 (count inlines))
+              (= "Plain" (ffirst inlines))
+              (boolean (re-matches #"\s*>\s*" (second (first inlines))))))))

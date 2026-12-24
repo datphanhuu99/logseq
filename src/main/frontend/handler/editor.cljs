@@ -2401,6 +2401,9 @@
                 (:insert action)
                 (insert (:insert action))
 
+                (:move-to action)
+                (cursor/move-cursor-to (:node state) (:move-to action))
+
                 (:value action)
                 (do
                   (state/set-edit-content! (state/get-edit-input-id) (:value action))

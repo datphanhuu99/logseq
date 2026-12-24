@@ -142,7 +142,10 @@
                       (assoc acc :priority (get priority-words (subs lw 1)))
 
                       (and (nil? (:date acc)) (parse-date now w))
-                      (assoc acc :date (parse-date now w))
+                      (cond-> (assoc acc :date (parse-date now w))
+                        ;; "hôm nay", "ngày mai": the leading word belongs to the date
+                        (contains? #{"hôm" "hom" "ngày" "ngay"} (some-> (peek (:words acc)) string/lower-case))
+                        (update :words pop))
 
                       (and (nil? (:time acc)) (parse-time lw))
                       (assoc acc :time (parse-time lw))

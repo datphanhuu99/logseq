@@ -456,17 +456,19 @@
                     [:favorite-status (:block/uuid page)])
         page-menu-options (page-menu/page-menu page favorited?)]
     [:<>
-     (for [[idx {:keys [title options]}] (map-indexed vector page-menu-options)]
+     (for [[idx {:keys [hr icon title options]}] (map-indexed vector page-menu-options)]
        (let [on-click (:on-click options)
              key (or (:key options) (str "page-menu-" idx))]
-         (react/cloneElement
-          (shui/dropdown-menu-item
-           (assoc options
-                  :on-click (fn [e]
-                              (when-not (false? (when on-click (on-click e)))
-                                (shui/popup-hide! popup-id))))
-           title)
-          #js {:key (str key)})))]))
+         (if hr
+           (react/cloneElement (shui/dropdown-menu-separator {}) #js {:key (str key)})
+           (react/cloneElement
+            (shui/dropdown-menu-item
+             (assoc options
+                    :on-click (fn [e]
+                                (when-not (false? (when on-click (on-click e)))
+                                  (shui/popup-hide! popup-id))))
+             [:span.flex.items-center.gap-1 icon title])
+            #js {:key (str key)}))))]))
 
 (hsx/defc page-title-custom-context-menu-content
   [page popup-id]

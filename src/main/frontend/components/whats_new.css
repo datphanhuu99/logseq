@@ -1,0 +1,36 @@
+.ls-whats-new {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 { font-size: 20px; font-weight: 600; }
+
+  .ls-whats-new-intro {
+    font-size: 14px;
+    color: var(--lx-gray-11, var(--ls-secondary-text-color));
+  }
+
+  .ls-whats-new-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--lx-gray-05, var(--ls-border-color));
+  }
+
+  .ls-whats-new-icon {
+    padding: 6px;
+    border-radius: 8px;
+    background: var(--lx-gray-03, var(--ls-tertiary-background-color));
+  }
+
+  .ls-whats-new-item-title { font-weight: 600; font-size: 14px; }
+
+  .ls-whats-new-item-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--lx-gray-11, var(--ls-secondary-text-color));
+  }
+}

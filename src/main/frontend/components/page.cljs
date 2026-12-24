@@ -282,6 +282,15 @@
                                                              :target (.-currentTarget e)}]))}
        (t :command.editor/add-property-icon)))
 
+    (when-not (or (document/cover-url page) (entity/class? page) (entity/property? page))
+      (shui/button
+       {:variant :ghost
+        :size :sm
+        :class "px-2 py-0 h-6 text-xs text-muted-foreground"
+        :on-click #(document/open-cover-dialog! page)}
+       (shui/tabler-icon "photo" {:size 13})
+       (t :page.document/add-cover)))
+
     (shui/button
      {:variant :ghost
       :size :sm
@@ -523,7 +532,7 @@
              (document/toc page))
 
            [:div.relative.grid.gap-4.sm:gap-8.page-inner.mb-16
-            (when (and document? (not sidebar?))
+            (when-not sidebar?
               (document/cover page))
             (when-not (or block? sidebar?)
               [:<>
@@ -539,6 +548,9 @@
                                   (if journals?
                                     (:journal/render-data-ready? option)
                                     (:block-metadata-ready? option))}))
+                (when (and (entity/page? page) (not journal?) (not class-page?) (not property-page?)
+                           (not config/publishing?))
+                  (document/layout-switch page))
                 (lsp-pagebar-slot)]
                (when (and (entity/page? page)
                           (not (ldb/library? page)))

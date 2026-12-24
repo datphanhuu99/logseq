@@ -11,6 +11,9 @@
     --lsq-doc-width: 100%;
   }
 
+  --ls-page-title-size: 44px;
+  padding-top: 24px;
+
   .ls-page-title .ls-page-title-text,
   .ls-page-title h1 {
     font-size: 2.5rem;
@@ -105,4 +108,37 @@
 
 .is-document-full-width .ls-document-toc {
   display: none;
+}
+
+.ls-layout-switch {
+  display: inline-flex;
+  align-self: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--lx-gray-05, var(--ls-border-color));
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--lx-gray-11, var(--ls-secondary-text-color));
+
+    &:hover {
+      color: var(--ls-primary-text-color, var(--lx-gray-12));
+    }
+
+    &.is-active {
+      background: var(--lx-gray-06, var(--ls-quaternary-background-color));
+      color: var(--ls-primary-text-color, var(--lx-gray-12));
+      font-weight: 600;
+    }
+  }
 }

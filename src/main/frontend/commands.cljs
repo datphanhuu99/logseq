@@ -269,7 +269,7 @@
          (t-fn :editor.slash/divider-desc)
          :icon/separator]
         [(t-fn :editor.slash/columns)
-         [[:editor/input "> [!columns]\n> \n>\n> " {:last-pattern command-trigger :backward-pos 5}]]
+         [[:editor/input (str "> [!columns]\n> " (t-fn :editor.slash/columns-placeholder-1) "\n>\n> " (t-fn :editor.slash/columns-placeholder-2)) {:last-pattern command-trigger}]]
          (t-fn :editor.slash/columns-desc)
          :icon/columns]
         [(t-fn :editor.slash/math-block)
@@ -357,16 +357,16 @@
          [[:editor/click-hidden-file-input :id]]
          (t-fn :editor.slash/upload-asset-desc)
          :icon/upload]
-        [(t-fn :class.built-in/template)
-         [[:editor/input command-trigger nil]
-          [:editor/search-template]]
-         (t-fn :editor.slash/template-desc)
-         :icon/template]
         [(t-fn :editor.slash/template-library)
          [[:editor/input "" {:last-pattern command-trigger}]
           [:editor/open-template-library]]
          (t-fn :editor.slash/template-library-desc)
          :icon/layoutBoard]
+        [(t-fn :class.built-in/template)
+         [[:editor/input command-trigger nil]
+          [:editor/search-template]]
+         (t-fn :editor.slash/template-desc)
+         :icon/template]
         [(t-fn :editor.slash/embed-html) (->inline "html") "" :icon/htmlEmbed]
         [(t-fn :editor.slash/embed-video-url)
          [[:editor/input "{{video }}" {:last-pattern command-trigger :backward-pos 2}]]
@@ -401,6 +401,25 @@
       (remove nil?)
       (util/distinct-by-last-wins first)))))
 
+(def ^:private command-aliases
+  "Extra search words (English + unaccented Vietnamese) for our block layout commands."
+  {"Callout" "callout ghi-chu ghi chu khung note"
+   "Toggle" "toggle thu-gon thu gon dong mo collapse"
+   "Divider" "divider ke-ngang ke ngang duong ke hr line separator"
+   "Columns" "columns cot chia-cot chia cot"
+   "Template library" "mau thu-vien-mau thu vien templates library"})
+
+(defn- strip-diacritics
+  [s]
+  (-> (.normalize (str s) "NFD")
+      (string/replace #"[\u0300-\u036f]" "")
+      (string/replace #"[đĐ]" "d")
+      string/lower-case))
+
+(defn- command-alias-text
+  [label en-label]
+  (string/join " " (remove string/blank? [(strip-diacritics label) (get command-aliases en-label)])))
+
 (defn init-commands!
   [get-page-ref-text]
   (let [commands    (commands-map get-page-ref-text)
@@ -409,7 +428,9 @@
         zh-cn?      (= lang :zh-CN)
         commands-with-meta
         (mapv (fn [cmd en-cmd]
-                (let [m (cond-> {:en-text (first en-cmd)}
+                (let [m (cond-> {:en-text (first en-cmd)
+                                 :alias-text (command-alias-text (first cmd) (first en-cmd))
+                                 :alias-words (some-> (get command-aliases (first en-cmd)) (string/split #"\s+") set)}
                           zh-cn? (assoc :pinyin-text (search/hanzi->initials (first cmd))))]
                   (with-meta cmd m)))
               commands en-commands)]
@@ -587,17 +608,23 @@
          en?         (= lang :en)
          zh-cn?      (= lang :zh-CN)
          extract-fns (cond
-                       en?    [first]
+                       en?    [first #(-> % meta :alias-text)]
                        zh-cn? [first
                                #(-> % meta :en-text)
-                               #(-> % meta :pinyin-text)]
+                               #(-> % meta :pinyin-text)
+                               #(-> % meta :alias-text)]
                        :else  [first
-                               #(-> % meta :en-text)])]
-     (search/fuzzy-search-multi
-      commands
-      text
-      {:extract-fns extract-fns
-       :limit 50}))))
+                               #(-> % meta :en-text)
+                               #(-> % meta :alias-text)])
+         results (search/fuzzy-search-multi
+                  commands
+                  text
+                  {:extract-fns extract-fns
+                   :limit 50})
+         q (string/lower-case (string/trim (str text)))
+         alias-hit? (fn [cmd] (contains? (-> cmd meta :alias-words) q))]
+     ;; An exact alias word (e.g. /mau, /cot) wins over fuzzy ranking
+     (vec (concat (filter alias-hit? results) (remove alias-hit? results))))))
 
 (defmulti handle-step first)
 

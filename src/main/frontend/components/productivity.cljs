@@ -51,38 +51,83 @@
 ;; ---------------------------------------------------------------------------
 ;; Task row
 
-(hsx/defc status-select
-  [task reload!]
-  [:select.prod-select
-   {:value (str (prod/task-status task))
-    :on-change (fn [e]
-                 (exec! (prod/set-status! (:block/uuid task) (keyword (subs (.. e -target -value) 1)))
-                       reload!))}
-   (for [s prod/statuses]
-     [:option {:key (str s) :value (str s)} (status-label s)])])
+(defn- status-icon
+  [k]
+  (case k
+    :logseq.property/status.backlog "circle-dashed"
+    :logseq.property/status.todo "circle"
+    :logseq.property/status.doing "circle-half-2"
+    :logseq.property/status.in-review "eye"
+    :logseq.property/status.done "circle-check"
+    :logseq.property/status.canceled "circle-x"
+    "circle"))
 
-(hsx/defc priority-select
-  [task reload!]
-  [:select.prod-select
-   {:value (str (or (prod/task-priority task) ""))
-    :on-change (fn [e]
-                 (let [v (.. e -target -value)]
-                   (exec! (prod/set-priority! (:block/uuid task) (when-not (string/blank? v) (keyword (subs v 1))))
-                         reload!)))}
-   [:option {:value ""} (t :productivity/priority-none)]
-   (for [s prod/priorities]
-     [:option {:key (str s) :value (str s)} (priority-label s)])])
+(defn- priority-class
+  [k]
+  (case k
+    :logseq.property/priority.urgent "is-urgent"
+    :logseq.property/priority.high "is-high"
+    :logseq.property/priority.medium "is-medium"
+    :logseq.property/priority.low "is-low"
+    nil))
 
-(hsx/defc deadline-input
+(defn- show-menu!
+  "Dropdown of [label icon on-click] items anchored at the clicked chip."
+  [^js e items]
+  (shui/popup-show!
+   (.-currentTarget e)
+   (fn []
+     (for [[label icon f] items]
+       (shui/dropdown-menu-item
+        {:key label
+         :on-click (fn [] (shui/popup-hide!) (f))}
+        [:span.flex.items-center.gap-2
+         (when icon (shui/tabler-icon icon {:size 14}))
+         label])))
+   {:align :start :as-dropdown? true :dropdown-menu? true}))
+
+(hsx/defc status-chip
   [task reload!]
-  [:input.prod-date
-   {:type "date"
-    :value (if-let [d (prod/task-deadline task)] (ms->input-date d) "")
-    :on-change (fn [e]
-                 (let [v (.. e -target -value)]
-                   (when-not (string/blank? v)
-                     (exec! (prod/move-deadline-to-day! task (js/parseInt (string/replace v "-" "") 10))
-                           reload!))))}])
+  (let [status (prod/task-status task)]
+    [:button.prod-chip
+     {:title (t :productivity/group-status)
+      :on-click (fn [e]
+                  (show-menu! e (for [s prod/statuses]
+                                  [(status-label s) (status-icon s)
+                                   #(exec! (prod/set-status! (:block/uuid task) s) reload!)])))}
+     (shui/tabler-icon (status-icon status) {:size 13})
+     [:span (status-label status)]]))
+
+(hsx/defc priority-chip
+  [task reload!]
+  (let [prio (prod/task-priority task)]
+    [:button.prod-chip {:class (if prio (priority-class prio) "is-empty")
+                        :title (t :productivity/group-priority)
+                        :on-click (fn [e]
+                                    (show-menu! e (concat
+                                                   (for [s prod/priorities]
+                                                     [(priority-label s) "flag"
+                                                      #(exec! (prod/set-priority! (:block/uuid task) s) reload!)])
+                                                   [[(t :productivity/priority-none) "flag-off"
+                                                     #(exec! (prod/set-priority! (:block/uuid task) nil) reload!)]])))}
+     (shui/tabler-icon "flag" {:size 13})
+     (when prio [:span (priority-label prio)])]))
+
+(hsx/defc due-chip
+  [task reload!]
+  (let [d (prod/task-deadline task)
+        overdue? (and d (prod/open-task? task)
+                      (< d (.getTime (prod/start-of-day (js/Date.)))))
+        today (prod/start-of-day (js/Date.))
+        move! (fn [date] #(exec! (prod/move-deadline-to-day! task (prod/day-int date)) reload!))]
+    [:button.prod-chip {:class (cond overdue? "is-overdue" (nil? d) "is-empty")
+                        :title (t :productivity/group-deadline)
+                        :on-click (fn [e]
+                                    (show-menu! e [[(t :productivity/today) "calendar-event" (move! today)]
+                                                   [(t :productivity/due-tomorrow) "calendar-plus" (move! (prod/add-days today 1))]
+                                                   [(t :productivity/due-next-week) "calendar-week" (move! (prod/add-days today 7))]]))}
+     (shui/tabler-icon "calendar" {:size 13})
+     (when d [:span (fmt-deadline d)])]))
 
 (defn- open-task!
   [task]
@@ -90,36 +135,39 @@
 
 (hsx/defc task-row
   [task reload! {:keys [draggable?]}]
-  (let [overdue? (and (prod/open-task? task)
-                      (some-> (prod/task-deadline task) (< (.getTime (prod/start-of-day (js/Date.))))))]
-    [:div.prod-task.flex.flex-row.items-center.gap-2.py-1.px-2.rounded
+  (let [done? (= :logseq.property/status.done (prod/task-status task))
+        title (prod/task-title task)]
+    [:div.prod-task
      {:key (str (:block/uuid task))
       :draggable (boolean draggable?)
       :on-drag-start (fn [e] (.setData (.-dataTransfer e) "text/plain" (str (:block/uuid task))))}
-     [:input {:type "checkbox"
-              :checked (= :logseq.property/status.done (prod/task-status task))
-              :on-change (fn [e]
-                           (exec! (prod/set-status! (:block/uuid task)
-                                                   (if (.. e -target -checked)
-                                                     :logseq.property/status.done
-                                                     :logseq.property/status.todo))
-                                 reload!))}]
-     [:a.flex-1.truncate {:class (when-not (prod/open-task? task) "line-through opacity-60")
+     [:button.prod-check
+      {:class (when done? "is-done")
+       :title (t :productivity/status-done)
+       :on-click #(exec! (prod/set-status! (:block/uuid task)
+                                           (if done? :logseq.property/status.todo :logseq.property/status.done))
+                         reload!)}
+      (when done? (shui/tabler-icon "check" {:size 12}))]
+     [:a.prod-task-title {:class (when-not (prod/open-task? task) "is-closed")
+                          :title title
                           :on-click #(open-task! task)}
-      (prod/task-title task)]
-     (when-let [d (prod/task-deadline task)]
-       [:span.text-xs {:class (if overdue? "text-red-500" "opacity-70")} (fmt-deadline d)])
-     (status-select task reload!)
-     (priority-select task reload!)
-     (deadline-input task reload!)]))
+      (if (string/blank? title) (t :productivity/untitled) title)]
+     [:div.prod-chips
+      (status-chip task reload!)
+      (priority-chip task reload!)
+      (due-chip task reload!)]]))
+
+(hsx/defc empty-state
+  [text]
+  [:div.prod-empty text])
 
 (hsx/defc task-section
   [title tasks reload!]
-  [:div.prod-section.mb-4
-   [:div.font-medium.mb-1 (str title " (" (count tasks) ")")]
+  [:div.prod-section
+   [:div.prod-section-title [:span title] [:span.prod-count (count tasks)]]
    (if (seq tasks)
      (for [task tasks] (task-row task reload! {}))
-     [:div.text-sm.opacity-60.px-2 (t :productivity/empty)])])
+     (empty-state (t :productivity/empty)))])
 
 ;; ---------------------------------------------------------------------------
 ;; Quick add
@@ -127,14 +175,17 @@
 (hsx/defc quick-add-input
   [{:keys [placeholder on-submit]}]
   (let [[value set-value!] (hooks/use-state "")]
-    [:input.prod-quick-add.w-full.px-3.py-2.rounded.border.mb-4
-     {:placeholder placeholder
-      :value value
-      :on-change #(set-value! (.. % -target -value))
-      :on-key-down (fn [e]
-                     (when (and (= "Enter" (.-key e)) (not (string/blank? value)))
-                       (.preventDefault e)
-                       (p/do! (on-submit value) (set-value! ""))))}]))
+    [:div.prod-quick-add-wrap
+     (shui/tabler-icon "plus" {:size 16})
+     [:input.prod-quick-add
+      {:placeholder placeholder
+       :value value
+       :on-change #(set-value! (.. % -target -value))
+       :on-key-down (fn [e]
+                      (when (and (= "Enter" (.-key e)) (not (string/blank? value)))
+                        (.preventDefault e)
+                        (p/do! (on-submit value) (set-value! ""))))}]
+     [:span.prod-quick-add-hint (t :productivity/quick-add-hint)]]))
 
 ;; ---------------------------------------------------------------------------
 ;; Views
@@ -142,9 +193,11 @@
 (hsx/defc today-view
   [tasks reload!]
   (let [{:keys [overdue today doing]} (prod/today-buckets tasks (js/Date.))]
-    [:div
+    [:div.flex.flex-col.gap-4
      (quick-add-input {:placeholder (t :productivity/quick-add-placeholder)
                        :on-submit #(exec! (prod/<create-task! %) reload!)})
+     (when (and (empty? overdue) (empty? today) (empty? doing))
+       (empty-state (t :productivity/empty-hint)))
      (task-section (t :productivity/overdue) overdue reload!)
      (task-section (t :productivity/due-today) today reload!)
      (task-section (t :productivity/doing) doing reload!)]))
@@ -206,18 +259,19 @@
         groups (sort-by first (group-tasks group-k tasks'))]
     [:div
      [:div.flex.flex-row.gap-3.items-center.mb-3
-      [:input.px-2.py-1.rounded.border {:placeholder (t :productivity/filter-placeholder)
+      [:input.prod-input {:placeholder (t :productivity/filter-placeholder)
                                         :value query
                                         :on-change #(set-query! (.. % -target -value))}]
-      [:label (t :productivity/group-by)]
-      [:select.prod-select {:value (name group-k)
-                            :on-change #(set-group-k! (keyword (.. % -target -value)))}
-       (for [k [:project :deadline :priority :status]]
-         [:option {:key (name k) :value (name k)} (group-label k)])]
-      [:label.flex.items-center.gap-1
-       [:input {:type "checkbox" :checked show-closed?
-                :on-change #(set-show-closed! (.. % -target -checked))}]
-       (t :productivity/show-closed)]]
+      [:button.prod-chip
+       {:on-click (fn [e]
+                    (show-menu! e (for [k [:project :deadline :priority :status]]
+                                    [(group-label k) nil #(set-group-k! k)])))}
+       (shui/tabler-icon "layout-list" {:size 13})
+       [:span (str (t :productivity/group-by) " " (group-label group-k))]]
+      [:button.prod-chip {:class (when show-closed? "is-active")
+                          :on-click #(set-show-closed! (not show-closed?))}
+       (shui/tabler-icon (if show-closed? "eye" "eye-off") {:size 13})
+       [:span (t :productivity/show-closed)]]]
      (for [[k ts] groups]
        [:div {:key k} (task-section k (prod/sort-tasks ts) reload!)])]))
 
@@ -360,8 +414,8 @@
      (shui/button {:size :sm :variant :outline
                    :on-click #(exec! (prod/<inbox->task! block) reload!)}
                   (t :productivity/inbox-to-task))
-     [:input.px-2.py-1.rounded.border.text-sm
-      {:style {:width 140}
+     [:input.prod-input
+      {:style {:width 160}
        :placeholder (t :productivity/inbox-project-placeholder)
        :value project
        :on-change #(set-project! (.. % -target -value))
@@ -453,16 +507,16 @@
 
 (hsx/defc productivity
   []
-  (let [[tab set-tab!] (hooks/use-state :dashboard)
+  (let [[tab set-tab!] (hooks/use-state :today)
         [tasks set-tasks!] (hooks/use-state nil)
         [version set-version!] (hooks/use-state 0)
         reload! #(set-version! (fn [v] (inc v)))]
     (hooks/use-effect!
      (fn [] (p/let [ts (prod/<tasks)] (set-tasks! (vec ts))) nil)
      [version])
-    [:div.ls-productivity.flex.flex-col.gap-4.p-4
+    [:div.ls-productivity
      [:h1.title (t :productivity/title)]
-     [:div.flex.flex-row.flex-wrap.gap-1
+     [:div.prod-tabs
       (for [[k label] tabs]
         (shui/button {:key (name k)
                       :size :sm

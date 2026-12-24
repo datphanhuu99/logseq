@@ -3052,7 +3052,7 @@
                  raw-content (or (:block/raw-title block) (:block/title block) "")
                  deprecated-org-quote? (boolean (re-find #"(?i)^\s*#\+BEGIN_QUOTE" (str raw-content)))
                  config (if deprecated-org-quote? (assoc config :deprecated-org-quote? true) config)]
-             (for [[idx child] (medley/indexed body)]
+             (for [[idx child] (medley/indexed (remove callout/stray-quote-marker? body))]
                (when-let [block (markup-element-cp config child)]
                  ^{:key (str uuid "-" idx)}
                  [block-child block])))])))))

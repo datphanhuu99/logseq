@@ -45,6 +45,13 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 12px;
   margin: 0.5em 0;
+}
+
+.ls-callout-column {
+  min-height: 2.5em;
+  padding: 8px 12px;
+  border-radius: var(--ls-border-radius-medium, 8px);
+  border: 1px dashed var(--lx-gray-06, var(--ls-border-color));
 }

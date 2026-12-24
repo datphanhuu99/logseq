@@ -25,11 +25,11 @@
    {:vi "- # Báo cáo tháng\n- **Tháng:** \n- ## Tổng quan\n\t- \n- ## Chỉ số\n\t- | Chỉ số | Mục tiêu | Thực tế |\n\t  |---|---|---|\n\t  |  |  |  |\n- ## Thành tựu\n\t- \n- ## Bài học\n\t- \n- ## Mục tiêu tháng sau\n\t- "
     :en "- # Monthly report\n- **Month:** \n- ## Overview\n\t- \n- ## Metrics\n\t- | Metric | Target | Actual |\n\t  |---|---|---|\n\t  |  |  |  |\n- ## Wins\n\t- \n- ## Lessons\n\t- \n- ## Goals for next month\n\t- "}
    :meeting-notes
-   {:vi "- # Biên bản họp\n- **Thời gian:** \n- **Thành phần:** \n- ## Nội dung\n\t- \n- ## Quyết định\n\t- \n- ## Việc cần làm\n\t- TODO \n- > [!note] Ghi chú\n  > "
-    :en "- # Meeting notes\n- **Date:** \n- **Attendees:** \n- ## Agenda\n\t- \n- ## Decisions\n\t- \n- ## Action items\n\t- TODO \n- > [!note] Notes\n  > "}
+   {:vi "- # Biên bản họp\n- **Thời gian:** \n- **Thành phần:** \n- ## Nội dung\n\t- \n- ## Quyết định\n\t- \n- ## Việc cần làm\n\t- TODO Việc 1\n- > [!note] Ghi chú"
+    :en "- # Meeting notes\n- **Date:** \n- **Attendees:** \n- ## Agenda\n\t- \n- ## Decisions\n\t- \n- ## Action items\n\t- TODO Action item 1\n- > [!note] Notes"}
    :project-proposal
-   {:vi "- # Đề xuất dự án\n- ## Bối cảnh\n\t- \n- ## Mục tiêu\n\t- \n- ## Phạm vi\n\t- \n- ## Kế hoạch & mốc thời gian\n\t- \n- ## Nguồn lực & chi phí\n\t- \n- ## Rủi ro\n\t- > [!warning] Rủi ro chính\n\t  > "
-    :en "- # Project proposal\n- ## Background\n\t- \n- ## Goals\n\t- \n- ## Scope\n\t- \n- ## Plan & milestones\n\t- \n- ## Resources & budget\n\t- \n- ## Risks\n\t- > [!warning] Key risks\n\t  > "}
+   {:vi "- # Đề xuất dự án\n- ## Bối cảnh\n\t- \n- ## Mục tiêu\n\t- \n- ## Phạm vi\n\t- \n- ## Kế hoạch & mốc thời gian\n\t- \n- ## Nguồn lực & chi phí\n\t- \n- ## Rủi ro\n\t- > [!warning] Rủi ro chính"
+    :en "- # Project proposal\n- ## Background\n\t- \n- ## Goals\n\t- \n- ## Scope\n\t- \n- ## Plan & milestones\n\t- \n- ## Resources & budget\n\t- \n- ## Risks\n\t- > [!warning] Key risks"}
    :journal
    {:vi "- # Nhật ký\n- ## Hôm nay biết ơn\n\t- \n- ## Điều đã làm\n\t- \n- ## Cảm nhận\n\t- \n- ## Ngày mai\n\t- "
     :en "- # Journal\n- ## Grateful for\n\t- \n- ## What I did\n\t- \n- ## How I feel\n\t- \n- ## Tomorrow\n\t- "}

@@ -12,6 +12,7 @@
             [frontend.components.plugins :as plugins]
             [frontend.components.right-sidebar :as right-sidebar]
             [frontend.components.theme :as theme]
+            [frontend.components.whats-new :as whats-new]
             [frontend.components.window-controls :as window-controls]
             [frontend.config :as config]
             [frontend.context.i18n :refer [interpolate-rich-text-node t]]
@@ -255,7 +256,8 @@
                                           :shortcut-id :ui/toggle-document-mode)]])]]]]])))
 
 (def help-menu-items
-  [{:title (t :help/handbook) :icon "book-2" :on-click #(handbooks/toggle-handbooks)}
+  [{:title (t :whats-new/title) :icon "sparkles" :on-click #(whats-new/open!)}
+   {:title (t :help/handbook) :icon "book-2" :on-click #(handbooks/toggle-handbooks)}
    {:title (t :help.shortcuts/label) :icon "command" :on-click #(state/sidebar-add-block! (state/get-current-repo) "shortcut-settings" :shortcut-settings)}
    {:title (t :help/docs) :icon "help" :href "https://docs.logseq.com/"}
    :hr

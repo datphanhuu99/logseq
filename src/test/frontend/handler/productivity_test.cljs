@@ -7,6 +7,11 @@
 
 (defn- ms [y m d h mi] (.getTime (js/Date. y (dec m) d h mi)))
 
+(deftest parse-quick-add-vietnamese-day-words-test
+  (is (= "Gửi báo giá" (:title (prod/parse-quick-add "Gửi báo giá hôm nay" now))))
+  (is (= (ms 2026 12 23 0 0) (:deadline (prod/parse-quick-add "Gửi báo giá hôm nay" now))))
+  (is (= "Họp" (:title (prod/parse-quick-add "Họp ngày mai 9h" now)))))
+
 (deftest parse-quick-add-test
   (testing "relative day, time, priority and project"
     (is (= {:title "Gọi khách" :deadline (ms 2026 12 24 9 0)

@@ -1,6 +1,7 @@
 (ns frontend.components.theme
   (:require [electron.ipc :as ipc]
             [frontend.components.settings :as settings]
+            [frontend.components.whats-new :as whats-new]
             [frontend.config :as config]
             [frontend.context.i18n :as i18n :refer [t]]
             [frontend.extensions.pdf.core :as pdf]
@@ -85,7 +86,7 @@
      [])
 
     (hooks/use-effect!
-     #(do (appearance/apply!) nil)
+     #(do (appearance/apply!) (whats-new/maybe-show-first-run!) nil)
      [])
 
     (hooks/use-effect!
