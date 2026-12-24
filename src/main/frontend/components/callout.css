@@ -29,13 +29,16 @@
 .ls-callout-example, .ls-callout-abstract { --lsq-callout: var(--rx-teal-09, #14b8a6); }
 .ls-callout-quote { --lsq-callout: var(--rx-gray-09, #8f8f8f); }
 
-details.ls-callout > summary.ls-callout-title {
-  cursor: pointer;
-  list-style: none;
+.ls-callout.is-foldable:not(.is-open) .ls-callout-title {
+  opacity: .9;
+}
 
-  &::-webkit-details-marker {
-    display: none;
-  }
+.ls-callout-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--lsq-callout);
+  margin-left: -4px;
 }
 
 .ls-callout-columns {

@@ -19,3 +19,20 @@
   (is (= "danger" (callout/kind "Error")))
   (is (= "note" (callout/kind "unknown")))
   (is (= "tip" (callout/kind "tip"))))
+
+(deftest split-columns-on-blank-quote-line
+  (is (= [["Paragraph" [["Plain" "left"]]] ["Paragraph" [["Plain" "right"]]]]
+         (callout/split-columns [["Paragraph" [["Plain" "left"] ["Break_Line"] ["Break_Line"] ["Plain" "right"]]]])))
+  (is (= [["Paragraph" [["Plain" "a"] ["Break_Line"] ["Plain" "b"]]]]
+         (callout/split-columns [["Paragraph" [["Plain" "a"] ["Break_Line"] ["Plain" "b"]]]]))))
+
+(deftest enter-action-in-callout
+  (testing "continue the body on a quoted line"
+    (is (= {:insert "\n> "} (callout/enter-action "> [!note] Title" 15)))
+    (is (= {:insert "\n> "} (callout/enter-action "> [!note]\n> body" 16))))
+  (testing "empty quoted line leaves the callout"
+    (is (= {:value "> [!note]\n> body" :pos 16}
+           (callout/enter-action "> [!note]\n> body\n> " 19))))
+  (testing "not a callout or cursor mid-line"
+    (is (nil? (callout/enter-action "> plain quote" 13)))
+    (is (nil? (callout/enter-action "> [!note] Title" 5)))))

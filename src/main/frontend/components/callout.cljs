@@ -68,3 +68,43 @@
 (defn default-title
   [type]
   (string/capitalize type))
+
+(defn split-columns
+  "Columns are separated by a blank `>` line. mldoc keeps them in one
+  paragraph joined by two break lines, so split on that as well as on
+  separate elements."
+  [elements]
+  (vec
+   (mapcat
+    (fn [el]
+      (if (and (vector? el) (= "Paragraph" (first el)))
+        (->> (partition-by break-line? (second el))
+             (reduce (fn [acc part]
+                       (if (break-line? (first part))
+                         (if (>= (count part) 2) (conj acc []) (update acc (dec (count acc)) into part))
+                         (update acc (dec (count acc)) into part)))
+                     [[]])
+             (remove empty?)
+             (map (fn [inlines] ["Paragraph" (vec inlines)])))
+        [el]))
+    elements)))
+
+(defn enter-action
+  "What Enter should do while editing a callout block (content starts with
+  `> [!type]`) with the cursor at the end of a line:
+  - {:insert \"\\n> \"} on a quoted line: continue the callout body
+  - {:value v :pos p} on an empty `>` line: drop that line and leave the callout
+  - nil otherwise (normal Enter)."
+  [value pos]
+  (when (and (string? value)
+             (re-find #"^\s*>\s*\[![A-Za-z]" value)
+             (or (= pos (count value)) (= \newline (nth value pos nil))))
+    (let [line-start (inc (.lastIndexOf value "\n" (dec pos)))
+          line (subs value line-start pos)]
+      (cond
+        (and (pos? line-start) (re-matches #"\s*>\s*" line))
+        {:value (str (subs value 0 (dec line-start)) (subs value pos))
+         :pos (dec line-start)}
+
+        (string/starts-with? (string/triml line) ">")
+        {:insert "\n> "}))))

@@ -4821,6 +4821,22 @@
                 (when (and (= language "clojure") (contains? (set options) ":results"))
                   (sci/eval-result code block)))]]))))))
 
+(hsx/defc foldable-callout
+  "`> [!type]-` / `+` callout. Only the chevron toggles, so a click anywhere
+  else still enters edit mode like any other block content."
+  [{:keys [kind type default-open?]} title body]
+  (let [[open? set-open!] (hooks/use-state default-open?)]
+    [:div.ls-callout.is-foldable {:class (util/classnames [(str "ls-callout-" kind) {:is-open open?}])
+                                  :data-callout type}
+     [:div.flex.items-center.gap-1
+      [:a.ls-callout-fold-toggle.forbid-edit
+       {:on-pointer-down (fn [e]
+                           (util/stop e)
+                           (set-open! (not open?)))}
+       (ui/icon (if open? "chevron-down" "chevron-right") {:size 14 :class "forbid-edit"})]
+      title]
+     (when open? body)]))
+
 (defn ^:large-vars/cleanup-todo markup-element-cp
   [{:keys [html-export?] :as config} item]
   (try
@@ -4902,14 +4918,12 @@
             (cond
               (= kind "columns")
               [:div.ls-callout-columns
-               (for [[idx el] (map-indexed vector body)]
+               (for [[idx el] (map-indexed vector (callout/split-columns body))]
                  [:div.ls-callout-column {:key idx} (markup-elements-cp config [el])])]
 
               fold
-              [:details.ls-callout {:class (str "ls-callout-" kind) :data-callout type
-                                    :open (= fold "+")}
-               (title-cp :summary)
-               body-cp]
+              (foldable-callout {:kind kind :type type :default-open? (= fold "+")}
+                                (title-cp :div) body-cp)
 
               :else
               [:div.ls-callout {:class (str "ls-callout-" kind) :data-callout type}

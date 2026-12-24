@@ -4,6 +4,7 @@
             [clojure.walk :as w]
             [dommy.core :as dom]
             [frontend.commands :as commands]
+            [frontend.components.callout :as callout]
             [frontend.components.block.comments-model :as comments-model]
             [frontend.components.block.selection :as block-selection]
             [frontend.config :as config]
@@ -2394,9 +2395,19 @@
             (keydown-new-line)
 
             :else
-            (do
+            (let [action (callout/enter-action (:value state) (:pos state))]
               (when e (.preventDefault e))
-              (keydown-new-block state))))))))
+              (cond
+                (:insert action)
+                (insert (:insert action))
+
+                (:value action)
+                (do
+                  (state/set-edit-content! (state/get-edit-input-id) (:value action))
+                  (keydown-new-block (assoc state :value (:value action) :pos (:pos action))))
+
+                :else
+                (keydown-new-block state)))))))))
 
 (defn keydown-new-line-handler [e]
   (let [state (get-state)]

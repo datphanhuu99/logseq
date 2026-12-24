@@ -257,7 +257,7 @@
          (t-fn :editor.slash/quote-desc)
          :icon/quote]
         [(t-fn :editor.slash/callout)
-         [[:editor/input "> [!note] " {:last-pattern command-trigger}]]
+         [[:editor/input "> [!note] \n> " {:last-pattern command-trigger}]]
          (t-fn :editor.slash/callout-desc)
          :icon/infoSquare]
         [(t-fn :editor.slash/toggle)
