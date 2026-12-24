@@ -380,9 +380,13 @@
           {:id-token id-token :access-token access-token :refresh-token refresh-token})))))
 
 (defn logout []
-  (clear-e2ee-password!)
-  (clear-tokens)
-  (.clear js/localStorage)
+  (let [local? (local-token?)]
+    (clear-e2ee-password!)
+    (clear-tokens)
+    ;; Logseq Local: không xoá toàn bộ localStorage (mất mẫu người dùng, giao diện tuỳ biến,
+    ;; cài đặt UI); clear-tokens đã xoá token.
+    (when-not local?
+      (.clear js/localStorage)))
   (state/clear-user-info!)
   (state/pub-event! [:user/logout])
   (state/set-state! :auth/current-login-user :logout))
