@@ -40,3 +40,6 @@ Ngắn, dạng mệnh lệnh (`fix: ...`, `enhance(rtc): ...`); không ghi tên 
 
 ## Lệch chuẩn
 Theo upstream, không theo chuẩn commit tiếng Việt của managerProject.
+
+## Sync server tự host
+URL máy chủ logseq-sync điền sẵn trong Settings: đặt env `LOGSEQ_LOCAL_SYNC_URL` (vd. `https://<host>.<tailnet>.ts.net`) lúc build/watch (`LOGSEQ_LOCAL_SYNC_URL=... pnpm watch`). Không đặt thì ô trống, nhập tay trong Settings. Không commit hostname thật.

@@ -186,8 +186,9 @@
   "https://logseq-local-auth.invalid")
 
 (def local-sync-default-url
-  "Máy chủ sync mặc định (laptop chạy logseq-sync, qua Tailscale)."
-  "https://dat-hpprobook430g1.tailaa17df.ts.net")
+  "URL máy chủ sync điền sẵn trong Settings, cấu hình lúc build qua env LOGSEQ_LOCAL_SYNC_URL.
+  Rỗng nếu không đặt (người dùng tự nhập)."
+  config/LOCAL-SYNC-DEFAULT-URL)
 
 (defn local-token?
   "True when the current id-token was minted by the local auth service."
