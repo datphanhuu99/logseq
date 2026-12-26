@@ -54,3 +54,6 @@
 - When deleting properties in db migration, those properties should be added to `logseq.db-sync.tx-sanitize/migration-deleted-attrs`
 - Use spec-dev-tool to manage agent decision documents; run `spec-dev-tool --help` and follow its AGENT WORKFLOW.
 - When asked to find simplifications, run `spec-dev-tool guide find-simplifications` from inside this Git worktree and follow the emitted workflow.
+
+## Sync server tự host
+URL máy chủ logseq-sync điền sẵn trong Settings: đặt env `LOGSEQ_LOCAL_SYNC_URL` (vd. `https://<host>.<tailnet>.ts.net`) lúc build/watch (`LOGSEQ_LOCAL_SYNC_URL=... pnpm watch`). Không đặt thì ô trống, nhập tay trong Settings. Không commit hostname thật.

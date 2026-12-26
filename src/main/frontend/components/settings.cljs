@@ -661,7 +661,7 @@
 (hsx/defc sync-server-url-settings-container
   []
   (let [current-url (config/get-custom-sync-server-url)
-        [url set-url!] (hooks/use-state (or current-url user-handler/local-sync-default-url))
+        [url set-url!] (hooks/use-state (or current-url user-handler/local-sync-default-url ""))
         [busy? set-busy!] (hooks/use-state false)
         [error set-error!] (hooks/use-state nil)
         _id-token (rfx/use-sub [:auth/id-token]) ; render lại khi token đổi
@@ -693,7 +693,7 @@
        [:strong "Máy chủ"]
        [:input.form-input.is-small
         {:value url
-         :placeholder user-handler/local-sync-default-url
+         :placeholder (or (not-empty user-handler/local-sync-default-url) "https://<host>.<tailnet>.ts.net")
          :style {:width "100%"}
          :on-change #(set-url! (util/evalue %))}]]
       (when error
