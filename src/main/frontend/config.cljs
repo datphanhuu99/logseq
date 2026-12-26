@@ -36,6 +36,10 @@
 ;; (def default-publish-api-base "http://localhost:8787")
 
 (goog-define ENABLE-DB-SYNC-LOCAL false)
+
+;; Self-hosted sync server (logseq-sync) URL pre-filled in Settings. Build-time
+;; env LOGSEQ_LOCAL_SYNC_URL; empty means the user types it in Settings.
+(goog-define LOCAL-SYNC-DEFAULT-URL "")
 (defonce db-sync-local? ENABLE-DB-SYNC-LOCAL)
 
 (defonce default-db-sync-ws-url
